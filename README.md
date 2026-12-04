@@ -16,6 +16,6 @@ Vision Factory は、工場建設・物流・大量生産の面白さに、実�
 - [開発・検証計画](docs/development.md) — 段階ごとの完了条件と検証方法
 - [AGENTS.md](AGENTS.md) — 開発エージェントの基本ルール
 
-まず技術成立性を検証し、20〜30分程度の完成したプレイ体験（Vertical Slice）を構築します。その後、動画認識、再学習、計算基盤の運用、大規模工場へと発展させます。実装タスクと現状は [Issues](https://github.com/KSho5/Vision-Factory/issues) を参照してください。
+まず [Issue #1](https://github.com/KSho5/Vision-Factory/issues/1) で小さな稼働工場を実際に操作し、実AIによって改善できることと技術成立性を検証します。その成果を再利用して20〜30分程度の完成したプレイ体験（Vertical Slice）を構築します。その後、動画認識、再学習、計算基盤の運用、大規模工場へと発展させます。実装タスクと現状は [Issues](https://github.com/KSho5/Vision-Factory/issues) を参照してください。
 
 文書で「必須」とした事項は設計の不変条件、「初期値」「目標」は実装・プレイ評価で調整可能な値です。企画上の未決定事項を実装済みとして扱いません。
