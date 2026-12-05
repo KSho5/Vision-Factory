@@ -75,6 +75,10 @@ test("real RGB → CNN → saved model → matched production lot (two initializ
         { timeout: 45000 },
       )
       .toBe(24);
+    // Compare steady residency, not a sample taken with a live output tensor
+    // between predict() and await data(). Pause new requests and let it drain.
+    await page.locator("#pause").click();
+    await expect.poll(async () => (await report()).tensors).toBe(4);
     const r = await report();
     results.push(r);
     await writeFile(
@@ -89,6 +93,7 @@ test("real RGB → CNN → saved model → matched production lot (two initializ
     expect(r.line.leak).toBeLessThanOrEqual(0.5 * r.bypass.leak);
     expect(r.line.unknown).toBe(0);
     await snap("deployed");
+    await page.locator("#pause").click();
   }
   expect(results[0].seed).not.toBe(results[1].seed);
   expect(results[1].tensors).toBe(results[0].tensors);
