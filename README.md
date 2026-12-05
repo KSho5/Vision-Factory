@@ -43,6 +43,6 @@ E2Eはビルド成果物を `/Vision-Factory/` で配信し、静止画と動画
 - [開発・検証計画](docs/development.md) — 段階ごとの完了条件と検証方法
 - [AGENTS.md](AGENTS.md) — 開発エージェントの基本ルール
 
-[Issue #1](https://github.com/KSho5/Vision-Factory/issues/1) の小さな稼働工場を土台に、[Issue #2](https://github.com/KSho5/Vision-Factory/issues/2) で動画認識・計算制約・自動配信を加えました。その成果を再利用して20〜30分程度の完成したプレイ体験（Vertical Slice）を構築します。その後、動画認識、再学習、計算基盤の運用、大規模工場へと発展させます。実装タスクと現状は [Issues](https://github.com/KSho5/Vision-Factory/issues) を参照してください。
+[Issue #1](https://github.com/KSho5/Vision-Factory/issues/1) の小さな稼働工場を土台に、[Issue #2](https://github.com/KSho5/Vision-Factory/issues/2) で動画認識・計算制約・自動配信を加えました。次は固定試験台から自分で建設・物流・生産・実AI検査・拡張を楽しめる工場へ発展させます（Phase 1）。続くVertical Sliceで動画検査を同じ生産工場に統合し、20〜30分程度の一巡を目指します。その後、再学習、計算基盤の運用、大規模工場へと発展させます。実装タスクと現状は [Issues](https://github.com/KSho5/Vision-Factory/issues) を参照してください。
 
 製品全体の不変条件と、各Issueの必須成果、調整可能な初期値・目標を区別します。開発エージェント向けの専門作業手順は [.agents/skills/](.agents/skills/) にあり、必要なときだけ参照します。
