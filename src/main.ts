@@ -16,6 +16,11 @@ const error = (e: unknown) =>
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 async function boot() {
+  document.body.replaceChildren(
+    document
+      .querySelector<HTMLTemplateElement>("#lab-ui")!
+      .content.cloneNode(true),
+  );
   const task: Task =
     new URLSearchParams(location.search).get("line") === "motion"
       ? "motion"
