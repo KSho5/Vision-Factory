@@ -68,10 +68,15 @@ test("both real directions, independent groups, sequence diagnostic, same-model 
       expect(r.line.good).toBe(r.bypass.good);
       expect(r.line.leak).toBe(0);
     }
+    await page.locator("summary").click();
+    await page.locator("aside").evaluate((el) => el.scrollTo(0, 0));
+    await expect(page.locator("#last")).toContainText("4/4枚");
+    await page.screenshot({
+      path: info.outputPath(power === "1" ? "low.jpg" : "motion.jpg"),
+      quality: 74,
+    });
+    if (power === "1") await page.locator("summary").click();
   }
-  await page.locator("summary").click();
-  await page.locator("aside").evaluate((el) => el.scrollTo(0, 0));
-  await page.screenshot({ path: info.outputPath("motion.jpg"), quality: 74 });
   await writeFile(
     info.outputPath("motion.json"),
     JSON.stringify({ browser: browser.version(), seeds, lots }, null, 2),

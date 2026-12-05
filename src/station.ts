@@ -22,7 +22,13 @@ export class Station {
   readonly started = performance.now();
   readonly inferenceTimes: number[] = [];
   latest: Uint8Array[] = [];
-  fault?: { item: Item; error: unknown; retry: () => void };
+  private faults = new Map<
+    Item,
+    { item: Item; error: unknown; retry: () => void }
+  >();
+  get fault() {
+    return this.faults.values().next().value;
+  }
   constructor(
     readonly line: Line,
     private predict = infer,
@@ -73,7 +79,7 @@ export class Station {
           else item.cause = "capacity";
         }
       } catch (error) {
-        this.fault = { item, error, retry: take };
+        this.faults.set(item, { item, error, retry: take });
       }
     };
     take();
@@ -102,13 +108,13 @@ export class Station {
         })
         .catch((error) => {
           if (this.line.compute.jobs.has(item.id))
-            this.fault = {
+            this.faults.set(item, {
               item,
               error,
               retry: () => {
                 o.queued = true;
               },
-            };
+            });
         })
         .finally(() => {
           this.running = undefined;
@@ -119,14 +125,16 @@ export class Station {
   }
   retry() {
     const fault = this.fault;
-    this.fault = undefined;
-    fault?.retry();
+    if (fault) {
+      this.faults.delete(fault.item);
+      fault.retry();
+    }
     this.pump();
   }
   skip() {
     const item = this.fault?.item ?? this.line.waiting;
     if (item) this.line.cancel(item, this.fault ? "error" : "cancel");
-    this.fault = undefined;
+    if (item) this.faults.delete(item);
     this.pump();
   }
   get idle() {

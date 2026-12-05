@@ -1,5 +1,10 @@
 name: Inspection line
 on: [push, pull_request, workflow_dispatch]
+# Serialize the full main pipeline, not just deploy: a slower old check must
+# not publish *after* a newer main build. Other refs verify independently.
+concurrency:
+  group: inspection-${{ github.ref == 'refs/heads/main' && 'pages-main' || github.run_id }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:

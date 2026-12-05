@@ -1,0 +1,27 @@
+{
+  "url": "https://ksho5.github.io/Vision-Factory/",
+  "at": "2026-12-05T14:41:37.873Z",
+  "browser": "158.0.8127.108",
+  "results": [
+    {
+      "task": "image",
+      "script": "./assets/index-C_LCJSBO.js",
+      "sha256": "af5e2ea0275feb0ca6439773e89a3e7ac79f9199a408a20e5489c451265e7b06",
+      "independent": {
+        "tn": 50,
+        "fp": 0,
+        "tp": 50,
+        "fn": 0,
+        "balanced": 1
+      },
+      "afterReload": {
+        "good": 2,
+        "leak": 0,
+        "falseHold": 0,
+        "caught": 1,
+        "unknown": 0,
+        "total": 3
+      }
+    }
+  ]
+}

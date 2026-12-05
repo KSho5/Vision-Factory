@@ -102,6 +102,51 @@ async function probe() {
   }
   if (p.route !== "hold" || station.processed !== 2)
     throw Error("retry did not route exactly once");
+  // Two distinct recoverable failures before the first decision: camera on
+  // the next item and device completion on the previous item. Neither lost.
+  const brokenLine = new Line();
+  let fail!: () => void;
+  const lateError = new Promise<void>((r) => (fail = r));
+  const broken = new Station(brokenLine, async (...args) => {
+    await infer(...args);
+    await lateError;
+    throw Error("test device fault");
+  });
+  let first: Item | undefined, second: Item | undefined;
+  while (!second) {
+    const item = brokenLine.step();
+    if (!item) continue;
+    world.sync(brokenLine.items);
+    broken.capture(
+      item,
+      m,
+      1,
+      0.5,
+      () => {
+        if (first) throw Error("test camera fault");
+        return world.capture();
+      },
+      () => {},
+    );
+    if (first) second = item;
+    else first = item;
+  }
+  fail();
+  while (!broken.idle) await new Promise((r) => setTimeout(r, 0));
+  if (broken.fault?.item !== second) throw Error("lost camera fault");
+  broken.skip();
+  if (broken.fault?.item !== first) throw Error("lost device fault");
+  broken.skip();
+  while (brokenLine.all.total < 2) {
+    const next = brokenLine.step();
+    if (next) next.cause = "bypass";
+  }
+  if (
+    brokenLine.all.error !== 2 ||
+    brokenLine.all.caught ||
+    brokenLine.all.falseHold
+  )
+    throw Error("error counted as prediction");
   m.dispose();
   world.renderer.dispose();
   return result;

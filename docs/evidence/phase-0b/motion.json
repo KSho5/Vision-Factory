@@ -1,0 +1,394 @@
+{
+  "browser": "158.0.8127.108",
+  "seeds": [
+    {
+      "seed": 31,
+      "delta": 1.9273216128349304,
+      "collectionMs": 1746.300000011921,
+      "validation": {
+        "tn": 12,
+        "tp": 12,
+        "fn": 0,
+        "fp": 0,
+        "balanced": 1
+      },
+      "independent": {
+        "tn": 50,
+        "tp": 50,
+        "fn": 0,
+        "fp": 0,
+        "balanced": 1
+      },
+      "single": {
+        "tn": 16,
+        "tp": 34,
+        "fn": 16,
+        "fp": 34,
+        "balanced": 0.5
+      },
+      "classic": {
+        "tn": 50,
+        "tp": 50,
+        "fn": 0,
+        "fp": 0,
+        "balanced": 1
+      },
+      "flipped": 100,
+      "clips": [
+        128,
+        24,
+        100
+      ],
+      "framesPerClip": 4,
+      "generateMs": 1746.300000011921,
+      "trainEvaluateMs": 140.69999998807907,
+      "virtualWaitMs": 7691.4000000059605,
+      "reloadDifference": 0,
+      "task": "motion",
+      "power": 1024,
+      "requested": 0,
+      "processed": 0,
+      "captured": 40,
+      "factoryTick": 201,
+      "modelVersion": 1,
+      "threshold": 0.5,
+      "candidate": null,
+      "tensors": 2,
+      "inferenceMs": 0,
+      "wallSeconds": 10.06280000001192,
+      "lotFirst": 12,
+      "ticks": 1,
+      "admitted": 0,
+      "perFactorySecond": 0,
+      "bypass": {
+        "good": 0,
+        "leak": 0,
+        "falseHold": 0,
+        "caught": 0,
+        "unknown": 0,
+        "total": 0,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      },
+      "line": {
+        "good": 0,
+        "leak": 0,
+        "falseHold": 0,
+        "caught": 0,
+        "unknown": 0,
+        "total": 0,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      },
+      "lifetime": {
+        "good": 3,
+        "leak": 5,
+        "falseHold": 0,
+        "caught": 0,
+        "unknown": 8,
+        "total": 8,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      }
+    },
+    {
+      "seed": 32,
+      "delta": 2.0125505328178406,
+      "collectionMs": 1837.1000000238419,
+      "validation": {
+        "tn": 12,
+        "tp": 12,
+        "fn": 0,
+        "fp": 0,
+        "balanced": 1
+      },
+      "independent": {
+        "tn": 50,
+        "tp": 50,
+        "fn": 0,
+        "fp": 0,
+        "balanced": 1
+      },
+      "single": {
+        "tn": 28,
+        "tp": 22,
+        "fn": 28,
+        "fp": 22,
+        "balanced": 0.5
+      },
+      "classic": {
+        "tn": 50,
+        "tp": 50,
+        "fn": 0,
+        "fp": 0,
+        "balanced": 1
+      },
+      "flipped": 100,
+      "clips": [
+        128,
+        24,
+        100
+      ],
+      "framesPerClip": 4,
+      "generateMs": 1837.1000000238419,
+      "trainEvaluateMs": 119.7999999821186,
+      "virtualWaitMs": 7685.0999999940395,
+      "reloadDifference": 0,
+      "task": "motion",
+      "power": 1024,
+      "requested": 11,
+      "processed": 11,
+      "captured": 84,
+      "factoryTick": 407,
+      "modelVersion": 3,
+      "threshold": 0.5,
+      "candidate": null,
+      "tensors": 4,
+      "inferenceMs": 3.199999988079071,
+      "inferenceP95": 3.199999988079071,
+      "wallSeconds": 20.3935,
+      "lotFirst": 23,
+      "ticks": 1,
+      "admitted": 0,
+      "perFactorySecond": 0,
+      "bypass": {
+        "good": 0,
+        "leak": 0,
+        "falseHold": 0,
+        "caught": 0,
+        "unknown": 0,
+        "total": 0,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      },
+      "line": {
+        "good": 0,
+        "leak": 0,
+        "falseHold": 0,
+        "caught": 0,
+        "unknown": 0,
+        "total": 0,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      },
+      "lifetime": {
+        "good": 12,
+        "leak": 5,
+        "falseHold": 0,
+        "caught": 2,
+        "unknown": 10,
+        "total": 19,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      }
+    }
+  ],
+  "lots": [
+    {
+      "seed": 32,
+      "delta": 2.0125505328178406,
+      "collectionMs": 1837.1000000238419,
+      "validation": {
+        "tn": 12,
+        "tp": 12,
+        "fn": 0,
+        "fp": 0,
+        "balanced": 1
+      },
+      "independent": {
+        "tn": 50,
+        "tp": 50,
+        "fn": 0,
+        "fp": 0,
+        "balanced": 1
+      },
+      "single": {
+        "tn": 28,
+        "tp": 22,
+        "fn": 28,
+        "fp": 22,
+        "balanced": 0.5
+      },
+      "classic": {
+        "tn": 50,
+        "tp": 50,
+        "fn": 0,
+        "fp": 0,
+        "balanced": 1
+      },
+      "flipped": 100,
+      "clips": [
+        128,
+        24,
+        100
+      ],
+      "framesPerClip": 4,
+      "generateMs": 1837.1000000238419,
+      "trainEvaluateMs": 119.7999999821186,
+      "virtualWaitMs": 7685.0999999940395,
+      "reloadDifference": 0,
+      "task": "motion",
+      "power": 1,
+      "requested": 26,
+      "processed": 26,
+      "captured": 105,
+      "factoryTick": 501,
+      "modelVersion": 3,
+      "threshold": 0.5,
+      "candidate": null,
+      "tensors": 2,
+      "inferenceMs": 2.800000011920929,
+      "inferenceP95": 5,
+      "wallSeconds": 25.026799999982117,
+      "lotFirst": 0,
+      "ticks": 487,
+      "admitted": 24,
+      "perFactorySecond": 0.9856262833675564,
+      "bypass": {
+        "good": 15,
+        "leak": 9,
+        "falseHold": 0,
+        "caught": 0,
+        "unknown": 24,
+        "total": 24,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      },
+      "line": {
+        "good": 0,
+        "leak": 0,
+        "falseHold": 0,
+        "caught": 0,
+        "unknown": 0,
+        "total": 24,
+        "deadline": 24,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      },
+      "lifetime": {
+        "good": 0,
+        "leak": 0,
+        "falseHold": 0,
+        "caught": 0,
+        "unknown": 0,
+        "total": 24,
+        "deadline": 24,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      }
+    },
+    {
+      "seed": 32,
+      "delta": 2.0125505328178406,
+      "collectionMs": 1837.1000000238419,
+      "validation": {
+        "tn": 12,
+        "tp": 12,
+        "fn": 0,
+        "fp": 0,
+        "balanced": 1
+      },
+      "independent": {
+        "tn": 50,
+        "tp": 50,
+        "fn": 0,
+        "fp": 0,
+        "balanced": 1
+      },
+      "single": {
+        "tn": 28,
+        "tp": 22,
+        "fn": 28,
+        "fp": 22,
+        "balanced": 0.5
+      },
+      "classic": {
+        "tn": 50,
+        "tp": 50,
+        "fn": 0,
+        "fp": 0,
+        "balanced": 1
+      },
+      "flipped": 100,
+      "clips": [
+        128,
+        24,
+        100
+      ],
+      "framesPerClip": 4,
+      "generateMs": 1837.1000000238419,
+      "trainEvaluateMs": 119.7999999821186,
+      "virtualWaitMs": 7685.0999999940395,
+      "reloadDifference": 0,
+      "task": "motion",
+      "power": 1024,
+      "requested": 26,
+      "processed": 26,
+      "captured": 105,
+      "factoryTick": 501,
+      "modelVersion": 3,
+      "threshold": 0.5,
+      "candidate": null,
+      "tensors": 2,
+      "inferenceMs": 3.5,
+      "inferenceP95": 4.600000023841858,
+      "wallSeconds": 25.04590000000596,
+      "lotFirst": 0,
+      "ticks": 487,
+      "admitted": 24,
+      "perFactorySecond": 0.9856262833675564,
+      "bypass": {
+        "good": 15,
+        "leak": 9,
+        "falseHold": 0,
+        "caught": 0,
+        "unknown": 24,
+        "total": 24,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      },
+      "line": {
+        "good": 15,
+        "leak": 0,
+        "falseHold": 0,
+        "caught": 9,
+        "unknown": 0,
+        "total": 24,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      },
+      "lifetime": {
+        "good": 15,
+        "leak": 0,
+        "falseHold": 0,
+        "caught": 9,
+        "unknown": 0,
+        "total": 24,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      }
+    }
+  ]
+}

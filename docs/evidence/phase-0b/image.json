@@ -1,0 +1,223 @@
+{
+  "browser": "158.0.8127.108",
+  "results": [
+    {
+      "seed": 31,
+      "history": [
+        {
+          "loss": 0.563226044178009,
+          "valLoss": 0.35347306728363037
+        },
+        {
+          "loss": 0.14701928198337555,
+          "valLoss": 0.03795142099261284
+        },
+        {
+          "loss": 0.01597224548459053,
+          "valLoss": 0.007080737967044115
+        },
+        {
+          "loss": 0.004671645816415548,
+          "valLoss": 0.0034669225569814444
+        },
+        {
+          "loss": 0.002906844951212406,
+          "valLoss": 0.002395096467807889
+        },
+        {
+          "loss": 0.0021530049853026867,
+          "valLoss": 0.0019380288431420922
+        },
+        {
+          "loss": 0.0017124314326792955,
+          "valLoss": 0.001587735372595489
+        },
+        {
+          "loss": 0.0014499137178063393,
+          "valLoss": 0.0013467608951032162
+        }
+      ],
+      "delta": 0.39899539947509766,
+      "validation": {
+        "tn": 24,
+        "fp": 0,
+        "tp": 24,
+        "fn": 0,
+        "balanced": 1
+      },
+      "independent": {
+        "tn": 50,
+        "fp": 0,
+        "tp": 50,
+        "fn": 0,
+        "balanced": 1
+      },
+      "generateMs": 1023.8999999761581,
+      "trainEvaluateMs": 2636.100000023842,
+      "virtualWaitMs": 1525.7999999821186,
+      "reloadDifference": 0,
+      "task": "image",
+      "power": 1024,
+      "requested": 34,
+      "processed": 34,
+      "captured": 53,
+      "factoryTick": 503,
+      "modelVersion": 1,
+      "threshold": 0.5,
+      "candidate": null,
+      "tensors": 4,
+      "inferenceMs": 3.2999999821186066,
+      "inferenceP95": 3.4000000059604645,
+      "wallSeconds": 25.56459999999404,
+      "lotFirst": 23,
+      "ticks": 280,
+      "admitted": 24,
+      "perFactorySecond": 1.7142857142857142,
+      "bypass": {
+        "good": 16,
+        "leak": 8,
+        "falseHold": 0,
+        "caught": 0,
+        "unknown": 24,
+        "total": 24,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      },
+      "line": {
+        "good": 16,
+        "leak": 0,
+        "falseHold": 0,
+        "caught": 8,
+        "unknown": 0,
+        "total": 24,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      },
+      "lifetime": {
+        "good": 31,
+        "leak": 7,
+        "falseHold": 0,
+        "caught": 11,
+        "unknown": 19,
+        "total": 49,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      }
+    },
+    {
+      "seed": 32,
+      "history": [
+        {
+          "loss": 0.44547373056411743,
+          "valLoss": 0.24237704277038574
+        },
+        {
+          "loss": 0.10299226641654968,
+          "valLoss": 0.03448101133108139
+        },
+        {
+          "loss": 0.0163424089550972,
+          "valLoss": 0.00870300829410553
+        },
+        {
+          "loss": 0.005658560898154974,
+          "valLoss": 0.0044529312290251255
+        },
+        {
+          "loss": 0.0036229558754712343,
+          "valLoss": 0.003160180291160941
+        },
+        {
+          "loss": 0.0027911425568163395,
+          "valLoss": 0.0022642596159130335
+        },
+        {
+          "loss": 0.002083889441564679,
+          "valLoss": 0.001802222803235054
+        },
+        {
+          "loss": 0.0015953732654452324,
+          "valLoss": 0.001485047279857099
+        }
+      ],
+      "delta": 0.3641136884689331,
+      "validation": {
+        "tn": 24,
+        "fp": 0,
+        "tp": 24,
+        "fn": 0,
+        "balanced": 1
+      },
+      "independent": {
+        "tn": 50,
+        "fp": 0,
+        "tp": 50,
+        "fn": 0,
+        "balanced": 1
+      },
+      "generateMs": 922.5,
+      "trainEvaluateMs": 2192.5,
+      "virtualWaitMs": 1762,
+      "reloadDifference": 0,
+      "task": "image",
+      "power": 1024,
+      "requested": 79,
+      "processed": 79,
+      "captured": 98,
+      "factoryTick": 906,
+      "modelVersion": 3,
+      "threshold": 0.5,
+      "candidate": null,
+      "tensors": 4,
+      "inferenceMs": 2,
+      "inferenceP95": 3.2000000178813934,
+      "wallSeconds": 45.72930000001192,
+      "lotFirst": 70,
+      "ticks": 277,
+      "admitted": 24,
+      "perFactorySecond": 1.7328519855595668,
+      "bypass": {
+        "good": 15,
+        "leak": 9,
+        "falseHold": 0,
+        "caught": 0,
+        "unknown": 24,
+        "total": 24,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      },
+      "line": {
+        "good": 15,
+        "leak": 0,
+        "falseHold": 0,
+        "caught": 9,
+        "unknown": 0,
+        "total": 24,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      },
+      "lifetime": {
+        "good": 61,
+        "leak": 7,
+        "falseHold": 0,
+        "caught": 26,
+        "unknown": 19,
+        "total": 94,
+        "deadline": 0,
+        "capacity": 0,
+        "cancel": 0,
+        "error": 0
+      }
+    }
+  ]
+}

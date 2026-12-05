@@ -1,0 +1,84 @@
+{
+  "platform": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "resolution": [
+      1440,
+      900
+    ],
+    "drawingBuffer": [
+      1440,
+      828
+    ],
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
+    "backend": "tfjs CPU"
+  },
+  "coldMs": 3307.199999988079,
+  "equipment": 50,
+  "items": 200,
+  "cameraHz": 1,
+  "views": 4,
+  "windows": [
+    {
+      "joint": false,
+      "wallSeconds": 60.014300000000006,
+      "factorySeconds": 60,
+      "wallPerFactory": 1.0002383333333333,
+      "fps": 60.002366102745505,
+      "frameMs": {
+        "p50": 16.69999999999709,
+        "p95": 16.799999999995634
+      },
+      "inferMs": {},
+      "requested": 0,
+      "captures": 0,
+      "processedAtEnd": 0,
+      "processedAfterDrain": 0,
+      "virtualInFlight": 0,
+      "maxQueue": 0,
+      "deadline": 0,
+      "waitMs": 0,
+      "stopFraction": 0,
+      "epochs": 0,
+      "completedFits": 0,
+      "startedFits": 0,
+      "fitMs": {},
+      "drainCancelMs": 1,
+      "tensorsBefore": 4,
+      "tensorsAfter": 4
+    },
+    {
+      "joint": true,
+      "wallSeconds": 60.014300000000006,
+      "factorySeconds": 60,
+      "wallPerFactory": 1.0002383333333333,
+      "fps": 59.91905262579085,
+      "frameMs": {
+        "p50": 16.69999999999709,
+        "p95": 16.70000000001164
+      },
+      "inferMs": {
+        "p50": 3.5,
+        "p95": 5
+      },
+      "requested": 240,
+      "captures": 240,
+      "processedAtEnd": 236,
+      "processedAfterDrain": 240,
+      "virtualInFlight": 4,
+      "maxQueue": 4,
+      "deadline": 0,
+      "waitMs": 0,
+      "stopFraction": 0,
+      "epochs": 222,
+      "completedFits": 27,
+      "startedFits": 28,
+      "fitMs": {
+        "p50": 2162.4000000059605,
+        "p95": 2197.0999999940395
+      },
+      "drainCancelMs": 1.300000011920929,
+      "tensorsBefore": 4,
+      "tensorsAfter": 4
+    }
+  ]
+}
