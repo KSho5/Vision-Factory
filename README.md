@@ -6,7 +6,7 @@ Vision Factory は、工場建設・物流・大量生産の面白さに、実�
 
 ## 開発状況
 
-Phase 0A の固定検査ラインを実装しました。3Dの軸受を撮影し、小型CNNをその場で学習・配備して、中央の栓がない部品を隔離します。画像・重みは端末外へ送信しません。公開サイト、自由建設、経済、工場全体のセーブはまだありません。
+Phase 0A の固定検査ラインを実装しました。3Dの軸受を撮影し、小型CNNをその場で学習・配備して、中央の栓がない部品を隔離します。画像・重みは端末外へ送信しません。型チェック・単体・実ブラウザE2Eは[確認済み](https://github.com/KSho5/Vision-Factory/actions/runs/47528771788)。採用構成は Three.js / TypeScript / Vite / DOM / TensorFlow.js (CPU)。公開サイト、動画認識、自由建設、経済、工場全体のセーブはまだありません。
 
 ## 起動と遊び方
 
@@ -37,6 +37,6 @@ E2Eはビルド成果物を `/factory/` で配信し、実学習を2回行いま
 - [開発・検証計画](docs/development.md) — 段階ごとの完了条件と検証方法
 - [AGENTS.md](AGENTS.md) — 開発エージェントの基本ルール
 
-[Issue #1](https://github.com/KSho5/Vision-Factory/issues/1) の小さな稼働工場を土台に、続く [Issue #2](https://github.com/KSho5/Vision-Factory/issues/2) で動画認識と実行基盤を検証し、その成果を再利用して20〜30分程度の完成したプレイ体験（Vertical Slice）を構築します。その後、動画認識、再学習、計算基盤の運用、大規模工場へと発展させます。実装タスクと現状は [Issues](https://github.com/KSho5/Vision-Factory/issues) を参照してください。
+[Issue #1](https://github.com/KSho5/Vision-Factory/issues/1) の小さな稼働工場を土台に、続く [Issue #2](https://github.com/KSho5/Vision-Factory/issues/2) で動画認識と実行基盤を検証し、GitHub Pagesの自動配信を整えます。公開予定のパスは https://ksho5.github.io/Vision-Factory/（公開成功後に実URLを確認）。その成果を再利用して20〜30分程度の完成したプレイ体験（Vertical Slice）を構築します。その後、動画認識、再学習、計算基盤の運用、大規模工場へと発展させます。実装タスクと現状は [Issues](https://github.com/KSho5/Vision-Factory/issues) を参照してください。
 
 製品全体の不変条件と、各Issueの必須成果、調整可能な初期値・目標を区別します。開発エージェント向けの専門作業手順は [.agents/skills/](.agents/skills/) にあり、必要なときだけ参照します。
