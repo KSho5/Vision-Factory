@@ -23,7 +23,7 @@ npm run dev
 
 ```sh
 npm run check && npm test && npm run build
-npx playwright install chromium --only-shell  # Linux CIでは --with-deps も指定
+npx playwright install chromium --only-shell  # Linuxでシステム依存が不足する場合は --with-deps も指定
 npm run e2e
 ```
 
