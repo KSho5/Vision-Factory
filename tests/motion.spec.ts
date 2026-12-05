@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
+// Keep the CI software-rendered view smaller; camera render targets and every
+// physical inference/training/lot requirement stay identical.
+if (process.env.CI) test.use({ viewport: { width: 1024, height: 720 } });
 test("both real directions, independent groups, sequence diagnostic, same-model capacity replay and reload", async ({
   page,
   browser,
@@ -46,6 +49,12 @@ test("both real directions, independent groups, sequence diagnostic, same-model 
     await page.selectOption("#power", power);
     await page.locator("#replay").click();
     await expect
+      .poll(async () => {
+        const r = await report();
+        return [r.lotFirst, r.power];
+      })
+      .toEqual([0, Number(power)]);
+    await expect
       .poll(
         async () => {
           const r = await report();
@@ -53,7 +62,7 @@ test("both real directions, independent groups, sequence diagnostic, same-model 
             ? r.line.total
             : 0;
         },
-        { timeout: 65000 },
+        { timeout: process.env.CI ? 100000 : 65000 },
       )
       .toBe(24);
     const r = await report();

@@ -38,7 +38,8 @@ async function boot() {
       "同じ外観の正転・逆転を4枚ずつ撮影し、時間順で見分けます。";
     el("strip").hidden = false;
   }
-  let station = new Station(line);
+  let station = new Station(line),
+    replayPending = false;
   const retired = new Set<ml.Model>();
   const release = () => {
     for (const m of retired)
@@ -60,8 +61,8 @@ async function boot() {
   const setProgress = (v: number) =>
     (el<HTMLProgressElement>("progress").value = v);
   function buttons() {
-    button("train").disabled = button("load").disabled = busy;
-    button("deploy").disabled = busy || !candidate;
+    button("train").disabled = button("load").disabled = busy || replayPending;
+    button("deploy").disabled = busy || replayPending || !candidate;
     button("cancel").hidden = !abort;
   }
   function switchModel(model: ml.Model) {
@@ -234,7 +235,14 @@ async function boot() {
     line.newLot();
   };
   button("replay").onclick = () => {
-    if (busy || !station.idle) return;
+    if (busy) return;
+    // Queue the click even between predict() and data(). Never silently keep
+    // the old cohort because of the device's wall-clock completion phase.
+    replayPending = true;
+    buttons();
+  };
+  function restart() {
+    replayPending = false;
     const power = line.compute.power;
     line = new Line(task);
     line.compute.power = power;
@@ -244,8 +252,9 @@ async function boot() {
     pause(false);
     error("");
     button("skip").hidden = true;
+    buttons();
     stats();
-  };
+  }
   const ctx = el<HTMLCanvasElement>("rgb").getContext("2d")!;
   function observe(item: NonNullable<ReturnType<Line["step"]>>) {
     world.sync(line.items);
@@ -331,7 +340,7 @@ async function boot() {
     ["total", "処理個数"],
   ];
   function stats() {
-    button("replay").disabled = busy || !station.idle;
+    button("replay").disabled = busy || replayPending;
     button("skip").hidden = !station.fault && !line.waiting;
     el("compute").textContent =
       `${line.waiting ? "端末の結果待ち" : `推論待列 ${line.compute.jobs.size}/${line.compute.limit}`} · 判定まで10 tick` +
@@ -389,7 +398,8 @@ async function boot() {
   function frame(now: number) {
     const dt = Math.min(100, now - prev);
     prev = now;
-    if (!document.hidden && !line.paused) {
+    if (replayPending && station.idle) restart();
+    if (!document.hidden && !line.paused && !replayPending) {
       carry += dt;
       while (carry >= 50 && !station.fault) {
         carry -= 50;

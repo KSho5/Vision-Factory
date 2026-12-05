@@ -38,6 +38,8 @@ try {
       .poll(async () => (await report()).line?.caught || 0, { timeout: 45000 })
       .toBeGreaterThan(0);
     const r = await report();
+    if (!process.argv.includes("--image-only")) expect(r.task).toBe(task);
+    if (task === "motion") expect(r.flipped).toBeGreaterThanOrEqual(85);
     results.push({
       task,
       script,
