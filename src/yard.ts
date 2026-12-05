@@ -30,7 +30,7 @@ import { verified, saveSlot, readSlot, type Slot } from "./yard-save";
 import { SIDE } from "./camera-format";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
-document.title = "Vision Factory | 水辺の鋳造所";
+document.title = "Vision Factory | 第一鋳造所";
 document.body.innerHTML = `<header><b class="brand">◈ &nbsp; VISION FACTORY</b><span class="badge">WORKS &nbsp; 01</span><div class="hud"><b id="cash"></b><span id="power"></span></div><button id="pause">Ⅱ 停止</button><button id="speed">1×</button><button id="save">保存</button></header>
 <main><div class="order"><div><small>PRODUCTION ORDER</small><h1 id="goal"></h1></div><span id="tip"></span></div>
 <section id="field" aria-label="建設区画"><canvas id="yard"></canvas><div id="tiles"></div><b class="stamp">N ↑ &nbsp; / &nbsp; 鋳造区画 01</b><span id="preview">精錬炉をベルト上に建設できます</span></section>
@@ -48,7 +48,6 @@ let s = newFactory(),
   started = false,
   busySave = false,
   lastSave = 0,
-  saveTick = -1,
   slot: Slot | undefined;
 let active: Model | undefined,
   artifacts: Slot["model"],
@@ -131,7 +130,9 @@ function ui() {
   $("tip").textContent = s.wins
     ? "別の鉱床に採掘機を増設できます"
     : cnn
-      ? "直進は合格、右手は隔離。両方の出口をつなごう。"
+      ? !active && !s.cells.some((c) => c?.kind === "precise")
+        ? "ゲートと計算ノードを置いて学習。精密検査なら学習不要。"
+        : "直進は合格、右手は隔離。両方の出口をつなごう。"
       : press
         ? "精錬炉の下流に加工機を設置しよう。"
         : "稼働中のベルトを精錬炉 → に置き換えよう。";
@@ -168,11 +169,12 @@ function ui() {
   $("optical").hidden = !cnn;
   disabled("train", busy || !g.nodes || !!candidate);
   disabled("deploy", !candidate || busy || !!s.training || !g.nodes);
-  $("cancel").hidden = !busy && !candidate;
+  $("cancel").hidden = (!busy && !candidate) || (busy && !!candidate);
   $("job").textContent =
     (active ? `v${s.version} 稼働 · ` : "") +
     (job || (!g.nodes ? "ノードを建設" : "未配備は未検査出荷")) +
-    (s.training ? ` · 計算残 ${s.training}` : "");
+    (s.training ? ` · 計算残 ${s.training}` : "") +
+    (cnn ? ` ｜ 素通し ${s.bypassed} · 期限超過 ${s.missed}` : "");
   preview();
 }
 function preview() {
@@ -182,7 +184,15 @@ function preview() {
     t.classList.remove("ghost", "invalid", "port", "connected");
     delete t.dataset.ghost;
   }
-  if (hover < 0) return;
+  if (hover < 0) {
+    $("preview").textContent =
+      tool === "inspect"
+        ? "区画を選択して設備を確認"
+        : tool === "remove"
+          ? "設備を選択して撤去"
+          : `${catalogue[tool][0]} ${arrows[dir]} · Rで回転`;
+    return;
+  }
   const c = s.cells[hover],
     t = view.tiles[hover];
   if (tool === "inspect" || tool === "remove") {
@@ -190,10 +200,22 @@ function preview() {
       `${coord(hover)} · ${c ? catalogue[c.kind][0] + (c.fixed ? "（固定）" : `　返金 ${c.paid} CR`) : "空地"}`;
     return;
   }
+  if (hover === selected && c?.kind === tool) {
+    $("preview").textContent =
+      `${coord(hover)} · ${catalogue[c.kind][0]} ${arrows[c.dir]} 設置済み`;
+    return;
+  }
   const reason = placement(s, hover, tool);
   t.classList.add(reason ? "invalid" : "ghost");
   t.dataset.ghost = arrows[dir];
   const routes: string[] = [];
+  if (!reason && ["furnace", "press", "gate", "precise"].includes(tool)) {
+    const n = neighbor(hover, (dir + 2) % 4),
+      src = s.cells[n],
+      ok = src && outputs(src).includes(dir);
+    view.tiles[n]?.classList.add(ok ? "connected" : "port");
+    routes.push(ok ? "入口○" : "入口未接続");
+  }
   if (!reason)
     for (const d of outputs({ ...c!, kind: tool, dir })) {
       const n = neighbor(hover, d),
@@ -385,15 +407,17 @@ $("deploy").onclick = async () => {
 async function save() {
   if (!started || busySave) return;
   busySave = true;
+  disabled("save", true);
+  note("工場を書込中…");
   const tick = s.tick;
   try {
     await saveSlot(s, artifacts, busy || !!candidate);
-    saveTick = tick;
     note(`工場を保存 · ${Math.floor(tick / HZ)}秒時点`);
   } catch (e) {
     note(`保存失敗（前回の保存は維持） ${e}`);
   } finally {
     busySave = false;
+    disabled("save", false);
     lastSave = performance.now();
   }
 }
@@ -434,7 +458,7 @@ function frame(now: number) {
     ui();
     lastUI = now;
   }
-  if (started && now - lastSave > 30000 && s.tick !== saveTick) void save();
+  if (started && now - lastSave > 30000) void save();
 }
 let lastUI = 0;
 ui();

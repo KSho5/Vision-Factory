@@ -57,7 +57,7 @@ function machine(k: Kind) {
   if (k === "belt" || k === "fork")
     for (const sign of [-1, 1])
       b(0.55, 0.562, sign * 0.15, 0.09, 0.022, 0.38, "#97adb0").rotation.y =
-        sign * 0.68;
+        -sign * 0.68;
   if (k === "gate" || k === "precise") {
     for (const x of [-0.66, 0.66]) b(x, 0.55, 0, 0.055, 0.02, 1.38, a);
     b(-0.12, 0.91, -0.74, 0.24, 0.88, 0.24, cream);

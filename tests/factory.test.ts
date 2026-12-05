@@ -34,6 +34,32 @@ function balance(s: Factory) {
     sum += (s.delivered[k] + s.discarded[k]) * weights[k];
   assert.equal(sum, s.mined);
 }
+test("two simultaneous gates: one node misses the second deadline, two nodes meet both", () => {
+  const s = newFactory();
+  s.tech.push("cnn.image.v1");
+  s.version = 1;
+  assert(build(s, 0, "node", 0));
+  for (const i of [2, 5]) {
+    assert(build(s, i, "gate", 0));
+    const p: Cargo = {
+      id: s.next++,
+      sku: "part",
+      serial: ++s.serial,
+      born: 0,
+      quality: "raw",
+    };
+    s.cells[i]!.input.push(p);
+    observe(s, i, 0.1);
+  }
+  const two = structuredClone(s);
+  assert(build(two, 8, "node", 0));
+  run(s, 2);
+  run(two, 2);
+  assert.equal(s.missed, 1);
+  assert.equal(two.missed, 0);
+  assert.equal(s.cells[5]!.out!.quality, "reject");
+  assert.equal(two.cells[5]!.out!.quality, "pass");
+});
 function production() {
   const s = newFactory();
   assert(build(s, 38, "furnace", 0));

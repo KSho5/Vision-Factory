@@ -1,5 +1,6 @@
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
-import type { Factory } from "../src/factory";
+import { advance, type Factory } from "../src/factory";
+import { writeFile } from "node:fs/promises";
 async function open(p: Page) {
   p.on("dialog", (d) => d.accept());
   await p.goto("./");
@@ -42,6 +43,35 @@ async function beforeInspection(p: Page, t: TestInfo) {
   await expect(p.locator("#order")).toBeVisible({ timeout: 60000 });
   await shot(p, t, "04-parts");
 }
+test("continuous bent belt merges a second mine and feeds a fork", async ({
+  page: p,
+}, t) => {
+  await open(p);
+  await put(p, "採掘機", 13);
+  await p.locator("#palette button").filter({ hasText: "ベルト" }).click();
+  await tile(p, 14).hover();
+  await p.mouse.down();
+  await tile(p, 15).hover();
+  await tile(p, 27).hover();
+  await p.mouse.up();
+  await expect(tile(p, 15)).toHaveText("↓");
+  await expect(tile(p, 27)).toHaveText("↓");
+  // Turn the palette east again, then send the side branch to a second port.
+  for (let i = 0; i < 3; i++) await p.locator("#rotate").click();
+  await put(p, "分岐器", 40);
+  await put(p, "出荷港", 52);
+  await p.locator("#speed").click();
+  await p.locator("#speed").click();
+  await p.locator("#pause").click();
+  await expect(p.locator("#stats")).toContainText(/鉱石 [2-9][0-9]/, {
+    timeout: 20000,
+  });
+  await p.locator("#pause").click();
+  const end = await save(p);
+  expect(end.cells[52]!.entered).toBeGreaterThan(0);
+  expect(end.cells[27]!.entered).toBeGreaterThan(0);
+  await shot(p, t, "fork-and-merge");
+});
 async function readSaved(p: Page): Promise<Factory> {
   return await p.evaluate(
     () =>
@@ -81,14 +111,47 @@ test("freely built line: blockage, real CNN, quality lot, expansion and revisit"
   await p.locator("#train").click();
   await put(p, "出荷港", 14);
   await expect(p.locator("#deploy")).toBeEnabled({ timeout: 120000 });
+  await p.locator("#pause").click();
+  const start = await save(p);
+  const evaluation = await p.locator("#job").innerText();
   await p.locator("#deploy").click();
   await expect(p.locator("#job")).toContainText("配備完了");
   await p.locator("#order").click();
+  await p.locator("#pause").click();
   await expect(p.locator("#lot")).toContainText("品質契約達成", {
     timeout: 60000,
   });
-  await put(p, "採掘機", 13);
   await p.locator("#pause").click();
+  const won = await save(p),
+    baseline = structuredClone(start);
+  // Same unfinished cargo, machines and production seed, no learned model.
+  while (baseline.tick < won.tick) advance(baseline);
+  expect(baseline.serial).toBe(won.serial);
+  expect(won.cash - 160).toBeGreaterThan(baseline.cash);
+  expect(won.leaked).toBeLessThan(baseline.leaked);
+  const metrics = (s: Factory) => ({
+    tick: s.tick,
+    cash: s.cash,
+    shipped: s.delivered.part,
+    leaked: s.leaked,
+    rejected: s.rejected,
+    discard: s.discarded.part,
+    manufactured: s.serial,
+  });
+  await writeFile(
+    t.outputPath("comparison.json"),
+    JSON.stringify(
+      {
+        evaluation,
+        start: metrics(start),
+        bypass: metrics(baseline),
+        deployed: metrics(won),
+      },
+      null,
+      2,
+    ),
+  );
+  await put(p, "採掘機", 13);
   const end = await save(p);
   expect(end.rejected).toBeGreaterThan(0);
   expect(end.discarded.part).toBeGreaterThan(0);
@@ -99,8 +162,22 @@ test("freely built line: blockage, real CNN, quality lot, expansion and revisit"
     body: JSON.stringify(end),
     contentType: "application/json",
   });
+  // Abort a later real slot write: previous factory AND weights must survive.
+  await put(p, "発電機", 0);
+  await p.evaluate(() => {
+    const orig = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      const r = orig.apply(this, args);
+      this.transaction.abort();
+      IDBObjectStore.prototype.put = orig;
+      return r;
+    };
+  });
+  await p.locator("#save").click();
+  await expect(p.locator("#notice")).toContainText("保存失敗");
   await p.reload();
   await p.locator("#continue").click();
+  await expect(tile(p, 0)).toHaveAttribute("aria-label", /空地/);
   await expect(p.locator("#job")).toContainText("v1 稼働");
   await expect(tile(p, 13)).toHaveAttribute("aria-label", /採掘機/);
   await expect(p.locator("#lot")).toContainText("品質契約達成");

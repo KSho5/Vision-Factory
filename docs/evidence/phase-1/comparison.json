@@ -1,0 +1,30 @@
+{
+  "evaluation": "候補 · 独立評価 100% ｜ 素通し 12 · 期限超過 0",
+  "start": {
+    "tick": 646,
+    "cash": 897,
+    "shipped": 27,
+    "leaked": 4,
+    "rejected": 0,
+    "discard": 0,
+    "manufactured": 27
+  },
+  "bypass": {
+    "tick": 1122,
+    "cash": 1129,
+    "shipped": 56,
+    "leaked": 9,
+    "rejected": 0,
+    "discard": 0,
+    "manufactured": 57
+  },
+  "deployed": {
+    "tick": 1122,
+    "cash": 1537,
+    "shipped": 51,
+    "leaked": 4,
+    "rejected": 5,
+    "discard": 5,
+    "manufactured": 57
+  }
+}
