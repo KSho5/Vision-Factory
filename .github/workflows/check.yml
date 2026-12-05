@@ -24,6 +24,13 @@ jobs:
           export CHROME_PATH="$(command -v google-chrome)"
           "$CHROME_PATH" --version
           npm run e2e
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: yard-playthrough
+          path: test-results/factory-*/
+          retention-days: 7
+          if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

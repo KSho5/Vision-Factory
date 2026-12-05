@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "check": "tsc --noEmit",
-    "test": "tsx --test tests/sim.test.ts",
+    "test": "tsx --test tests/*.test.ts",
     "build": "vite build --base=./",
     "preview": "vite preview",
     "e2e": "playwright test"

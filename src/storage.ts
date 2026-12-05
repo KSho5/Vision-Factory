@@ -11,11 +11,11 @@ async function open() {
     req.onerror = () => reject(req.error);
   });
 }
-async function record(
+export async function record<T = io.ModelArtifacts>(
   key: string,
-  artifacts?: io.ModelArtifacts,
+  artifacts?: T,
   remove = false,
-): Promise<io.ModelArtifacts | undefined> {
+): Promise<T | undefined> {
   const db = await open();
   try {
     return await new Promise((resolve, reject) => {
@@ -30,9 +30,7 @@ async function record(
           ? store.put(artifacts, key)
           : store.get(key);
       tx.oncomplete = () =>
-        resolve(
-          artifacts ? undefined : (req.result as io.ModelArtifacts | undefined),
-        );
+        resolve(artifacts ? undefined : (req.result as T | undefined));
       tx.onabort = () =>
         reject(tx.error ?? Error("モデル保存領域の取引が中断されました"));
     });

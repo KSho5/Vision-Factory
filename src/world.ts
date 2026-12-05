@@ -1,5 +1,6 @@
 import * as T from "three";
 import { DWELL, EYE, EXIT, FORK, type Item, type Shape } from "./sim";
+import { readEye } from "./eye";
 import { SIDE } from "./camera-format";
 const beltY = 0.54,
   geo = new T.BoxGeometry(),
@@ -236,23 +237,7 @@ export class World {
     return this.captureAt(x, 0);
   }
   captureAt(x: number, z: number) {
-    this.eye.position.set(x, 1.56, z);
-    this.eye.lookAt(x, 0.5, z);
-    const rgba = new Uint8Array(SIDE * SIDE * 4),
-      rgb = new Uint8Array(SIDE * SIDE * 3);
-    this.renderer.setRenderTarget(this.target);
-    try {
-      this.renderer.render(this.scene, this.eye);
-      this.renderer.readRenderTargetPixels(this.target, 0, 0, SIDE, SIDE, rgba);
-    } finally {
-      this.renderer.setRenderTarget(null);
-    }
-    for (let y = 0; y < SIDE; y++)
-      for (let u = 0; u < SIDE; u++) {
-        const i = ((SIDE - 1 - y) * SIDE + u) * 4;
-        rgb.set(rgba.subarray(i, i + 3), (y * SIDE + u) * 3);
-      }
-    return rgb;
+    return readEye(this.renderer, this.scene, this.eye, this.target, x, z);
   }
   draw() {
     const w = this.canvas.clientWidth,

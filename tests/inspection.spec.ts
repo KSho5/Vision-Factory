@@ -7,7 +7,7 @@ test("real RGB → CNN → saved model → matched production lot (two initializ
 }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("./");
+  await page.goto("./?line=image");
   const status = page.locator("#job"),
     report = async () =>
       JSON.parse((await page.locator("#report").textContent()) || "{}");
