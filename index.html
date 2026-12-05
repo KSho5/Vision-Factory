@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Vision Factory | 検査ライン</title>
+  </head>
+  <body>
+    <header>
+      <strong>◈ &nbsp; VISION FACTORY</strong
+      ><span>品質管理棟 &nbsp; / &nbsp; LINE 01</span
+      ><button id="pause">Ⅱ 一時停止</button>
+    </header>
+    <main>
+      <section id="stage">
+        <canvas id="world" aria-label="稼働中の3D検査ライン"></canvas>
+        <div class="brief">
+          <small>OPERATIONS &nbsp; / &nbsp; 01</small>
+          <h1>欠品を出荷前に見つけよう</h1>
+          <p>中央の栓がない軸受は不良品。検査眼を育てて隔離しよう。</p>
+        </div>
+        <div id="pins"></div>
+        <div class="legend">
+          <b id="mode">● 未検査運転</b>　<span
+            >ドラッグで移動 · ホイールで拡大</span
+          >
+          <button id="home">視点を戻す</button>
+        </div>
+      </section>
+      <aside>
+        <small>OPTICAL STATION &nbsp; / &nbsp; CAM 01</small>
+        <h2>検査ステーション</h2>
+        <div class="sensor">
+          <canvas id="rgb" width="24" height="24"></canvas>
+          <div>
+            <small>生産ライン • 実入力</small>
+            <p id="last">撮影位置へ搬送中</p>
+          </div>
+        </div>
+        <h3>検査モデル</h3>
+        <p>試験台で正常品と欠品を撮影し、見分け方を学習します。</p>
+        <button class="primary" id="train" disabled>試験品を収集して学習</button
+        ><progress id="progress" max="100" value="0"></progress>
+        <p id="job" role="status">初期化中…</p>
+        <button id="cancel" hidden>学習を取り消す</button
+        ><button id="deploy" disabled>候補を保存して配備</button
+        ><button id="load">保存モデルを読込・配備</button>
+        <label
+          >隔離する不良確率 ≥ <output id="value">0.50</output
+          ><input
+            id="threshold"
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value="0.5"
+        /></label>
+        <p id="error" role="alert"></p>
+        <h3>比較ロット <small>24個 / 同一投入品</small></h3>
+        <table>
+          <thead>
+            <tr>
+              <th>到着先監査</th>
+              <th>未検査なら</th>
+              <th>実ライン</th>
+            </tr>
+          </thead>
+          <tbody id="stats"></tbody>
+        </table>
+        <p id="lot"></p>
+        <details>
+          <summary>計測記録</summary>
+          <button id="newLot">次の24個を追跡する</button
+          ><button id="export">記録をJSONで保存</button>
+          <pre id="report"></pre>
+        </details>
+      </aside>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
