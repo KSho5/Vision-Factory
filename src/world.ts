@@ -1,5 +1,5 @@
 import * as T from "three";
-import { EYE, EXIT, FORK, type Item, type Shape } from "./sim";
+import { DWELL, EYE, EXIT, FORK, type Item, type Shape } from "./sim";
 import { SIDE } from "./camera-format";
 const beltY = 0.54,
   geo = new T.BoxGeometry(),
@@ -9,7 +9,7 @@ function material(color: string) {
     metal.set(color, new T.MeshStandardMaterial({ color, roughness: 0.72 }));
   return metal.get(color)!;
 }
-function box(
+export function box(
   parent: T.Object3D,
   x: number,
   y: number,
@@ -38,7 +38,7 @@ const ring = new T.ExtrudeGeometry(
 );
 ring.rotateX(-Math.PI / 2);
 const cap = new T.CylinderGeometry(0.237, 0.237, 0.19, 8);
-function part(s: Shape) {
+export function part(s: Shape, rotor = false) {
   const g = new T.Group(),
     rim = new T.Mesh(ring, material("#d2baa0"));
   g.add(rim);
@@ -49,6 +49,7 @@ function part(s: Shape) {
   }
   for (const x of [-0.32, 0.32])
     box(g, x, 0.08, 0, 0.21, 0.12, 0.19, "#a39c91");
+  if (rotor) box(g, 0.22, 0.22, 0, 0.31, 0.09, 0.19, "#22bfd4");
   g.rotation.y = s.angle;
   g.scale.setScalar(s.size);
   rim.material = material(s.finish > 0.5 ? "#c7b49a" : "#d2baa0");
@@ -168,9 +169,25 @@ export class World {
       );
     };
   }
-  sync(items: ReadonlyArray<Pick<Item, "id" | "age" | "route" | "shape">>) {
+  installSpinBed() {
+    // Side-mounted servo housings lie outside the 24px inspection field.
+    for (const z of [-0.82, 0.82]) {
+      box(this.scene, 0, 0.36, z, 1.65, 0.54, 0.4, "#56677e");
+      box(this.scene, 0, 0.64, z, 1.4, 0.07, 0.35, "#a4a0d5");
+      for (const x of [-0.48, -0.24, 0, 0.24, 0.48])
+        box(this.scene, x, 0.69, z, 0.12, 0.03, 0.21, "#dcd8e6");
+    }
+  }
+  sync(
+    items: ReadonlyArray<
+      Pick<Item, "id" | "age" | "route" | "shape" | "rotor" | "angle">
+    >,
+  ) {
     const holding = items.some(
-      (p) => p.route === "hold" && p.age >= FORK - 1 && p.age < FORK + 6,
+      (p) =>
+        p.route === "hold" &&
+        p.age >= FORK + (p.rotor ? DWELL : 0) &&
+        p.age < FORK + (p.rotor ? DWELL : 0) + 6,
     );
     this.gate.rotation.y = holding ? -0.92 : 0;
     this.gate.position.z = holding ? -0.23 : -0.54;
@@ -183,39 +200,44 @@ export class World {
     for (const p of items) {
       let g = this.nodes.get(p.id);
       if (!g) {
-        g = part(p.shape);
+        g = part(p.shape, p.rotor);
         this.nodes.set(p.id, g);
         this.scene.add(g);
       }
+      const age = p.rotor && p.age > EYE ? Math.max(EYE, p.age - DWELL) : p.age;
+      if (p.angle !== undefined) g.rotation.y = p.angle;
       const x =
-        p.age <= EYE
-          ? (p.age - EYE) * 0.19
-          : p.age < FORK
-            ? (p.age - EYE) * 0.2
+        age <= EYE
+          ? (age - EYE) * 0.19
+          : age < FORK
+            ? (age - EYE) * 0.2
             : 2 +
-              (p.route === "hold" ? 0 : ((p.age - FORK) * 4.3) / (EXIT - FORK));
+              (p.route === "hold" ? 0 : ((age - FORK) * 4.3) / (EXIT - FORK));
       g.position.set(
         x,
         beltY + 0.009,
         (p.route === "hold"
-          ? (Math.max(0, p.age - FORK) * 3.6) / (EXIT - FORK)
+          ? (Math.max(0, age - FORK) * 3.6) / (EXIT - FORK)
           : 0) + p.shape.offset,
       );
     }
   }
-  capture(shape?: Shape) {
+  capture(shape?: Shape, rotor = false) {
     // No shape argument: photograph the item currently at the production eye.
     if (this.renderer.getContext().isContextLost())
       throw Error("GPU 接続が失われました");
     const x = shape ? 30 : 0;
     if (shape) {
       this.lab.clear();
-      const g = part(shape);
+      const g = part(shape, rotor);
       g.position.z = shape.offset;
       this.lab.add(g);
     }
-    this.eye.position.set(x, 1.56, 0);
-    this.eye.lookAt(x, 0.5, 0);
+    return this.captureAt(x, 0);
+  }
+  captureAt(x: number, z: number) {
+    this.eye.position.set(x, 1.56, z);
+    this.eye.lookAt(x, 0.5, z);
     const rgba = new Uint8Array(SIDE * SIDE * 4),
       rgb = new Uint8Array(SIDE * SIDE * 3);
     this.renderer.setRenderTarget(this.target);

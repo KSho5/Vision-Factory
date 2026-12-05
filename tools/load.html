@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><title>Vision Factory 同時負荷測定</title
+  ><style>
+    body {
+      margin: 0;
+      background: #18353e;
+      color: white;
+      font: 14px system-ui;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: calc(100vh - 72px);
+    }
+    p {
+      margin: 5px;
+    }
+    pre {
+      white-space: pre-wrap;
+    }
+  </style>
+  <p>
+    50設備・200軸受 / 4視点 × 1 Hz / CNN学習 · 測定中はタブを表示してください。
+  </p>
+  <button id="run">ウォームアップ＋2×60秒 測定</button>
+  <span id="state"></span
+  ><canvas></canvas
+  ><a id="save" hidden>結果JSONを保存</a>
+  <pre></pre>
+  <script type="module" src="./load.ts"></script>
+</html>

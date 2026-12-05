@@ -1,6 +1,8 @@
 import * as tf from "@tensorflow/tfjs";
-import { SIDE } from "./camera-format";
-import { loadRecord, saveRecord } from "./storage";
+import { type Task } from "./compute";
+import { motionInput, motionScore } from "./motion";
+import { SIDE, STORE } from "./camera-format";
+import { discard, loadRecord, saveRecord } from "./storage";
 export type Model = tf.LayersModel;
 export const ready = async () => {
   await tf.setBackend("cpu");
@@ -30,31 +32,80 @@ export function probability(model: Model, rgb: Uint8Array) {
     return score;
   });
 }
-export async function reload() {
-  const m = await tf.loadLayersModel(tf.io.fromMemory(await loadRecord()));
+const keyFor = (task: Task) =>
+  task === "image" ? STORE : "vf-motion-rgb24x4-angular16-v1";
+export const score = (m: Model, frames: Uint8Array[], task: Task) =>
+  task === "image" ? probability(m, frames[0]) : motionScore(m, frames);
+export async function infer(m: Model, frames: Uint8Array[], task: Task) {
+  const output = tf.tidy(
+    () =>
+      m.predict(
+        task === "image" ? pixels(frames[0]) : motionInput(frames),
+      ) as tf.Tensor,
+  );
+  try {
+    const s = (await output.data())[0];
+    if (!Number.isFinite(s)) throw Error("推論値が無効です");
+    return s;
+  } finally {
+    output.dispose();
+  }
+}
+export async function reload(
+  task: Task = "image",
+  artifacts?: tf.io.ModelArtifacts,
+) {
+  const m = await tf.loadLayersModel(
+    tf.io.fromMemory(artifacts ?? (await loadRecord(keyFor(task)))),
+  );
   try {
     if (
       m.inputs.length !== 1 ||
-      m.inputs[0].shape.slice(1).join() !== [SIDE, SIDE, 3].join() ||
+      m.inputs[0].shape.slice(1).join() !==
+        (task === "image" ? [SIDE, SIDE, 3] : [16]).join() ||
       m.outputs[0].shape.slice(1).join() !== "1"
     )
       throw Error("モデルの形式が異なります");
-    probability(m, new Uint8Array(SIDE * SIDE * 3));
+    score(m, Array(4).fill(new Uint8Array(SIDE * SIDE * 3)), task);
     return m;
   } catch (e) {
     m.dispose();
     throw e;
   }
 }
-export const save = (model: Model) =>
+const stage = (model: Model, key: string) =>
   model.save(
     tf.io.withSaveHandler(async (artifacts) => {
-      await saveRecord(artifacts);
+      await saveRecord(artifacts, key);
       return {
         modelArtifactsInfo: tf.io.getModelArtifactsInfoForJSON(artifacts),
       };
     }),
   );
+export async function verifiedSave(
+  model: Model,
+  task: Task,
+  frames: Uint8Array[],
+) {
+  const key = keyFor(task),
+    tmp = key + ":" + crypto.randomUUID();
+  const before = score(model, frames, task);
+  await stage(model, tmp);
+  let restored: Model | undefined;
+  try {
+    const artifacts = await loadRecord(tmp);
+    restored = await reload(task, artifacts);
+    const diff = Math.abs(score(restored, frames, task) - before);
+    if (!(diff <= 1e-5)) throw Error("保存照合に失敗");
+    await saveRecord(artifacts, key);
+    return { restored, diff };
+  } catch (e) {
+    restored?.dispose();
+    throw e;
+  } finally {
+    await discard(tmp).catch(() => {});
+  }
+}
 export function evaluate(model: Model, s: Samples) {
   return tf.tidy(() => {
     const pred = (model.predict(pixels(s.rgb)) as tf.Tensor).dataSync();

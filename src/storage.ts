@@ -12,14 +12,23 @@ async function open() {
   });
 }
 async function record(
+  key: string,
   artifacts?: io.ModelArtifacts,
+  remove = false,
 ): Promise<io.ModelArtifacts | undefined> {
   const db = await open();
   try {
     return await new Promise((resolve, reject) => {
-      const tx = db.transaction("models", artifacts ? "readwrite" : "readonly"),
+      const tx = db.transaction(
+          "models",
+          artifacts || remove ? "readwrite" : "readonly",
+        ),
         store = tx.objectStore("models");
-      const req = artifacts ? store.put(artifacts, STORE) : store.get(STORE);
+      const req = remove
+        ? store.delete(key)
+        : artifacts
+          ? store.put(artifacts, key)
+          : store.get(key);
       tx.oncomplete = () =>
         resolve(
           artifacts ? undefined : (req.result as io.ModelArtifacts | undefined),
@@ -31,11 +40,15 @@ async function record(
     db.close();
   }
 }
-export const saveRecord = async (artifacts: io.ModelArtifacts) => {
-  await record(artifacts);
+export const discard = (key: string) => record(key, undefined, true);
+export const saveRecord = async (
+  artifacts: io.ModelArtifacts,
+  key: string = STORE,
+) => {
+  await record(key, artifacts);
 };
-export async function loadRecord() {
-  const r = await record();
+export async function loadRecord(key: string = STORE) {
+  const r = await record(key);
   if (!r) throw Error("このブラウザに保存モデルはありません");
   return r;
 }

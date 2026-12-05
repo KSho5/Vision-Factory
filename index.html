@@ -7,9 +7,12 @@
   </head>
   <body>
     <header>
-      <strong>◈ &nbsp; VISION FACTORY</strong
-      ><span>品質管理棟 &nbsp; / &nbsp; LINE 01</span
-      ><button id="pause">Ⅱ 一時停止</button>
+      <strong>◈ &nbsp; VISION FACTORY</strong>
+      <nav aria-label="検査ライン">
+        <a href="?line=image">01 欠品検査</a>
+        <a href="?line=motion">02 回転検査</a>
+      </nav>
+      <button id="pause">Ⅱ 一時停止</button>
     </header>
     <main>
       <section id="stage">
@@ -24,6 +27,7 @@
           <b id="mode">● 未検査運転</b>　<span
             >ドラッグで移動 · ホイールで拡大</span
           >
+          <span id="gate" aria-label="直近の分岐"></span>
           <button id="home">視点を戻す</button>
         </div>
       </section>
@@ -37,8 +41,24 @@
             <p id="last">撮影位置へ搬送中</p>
           </div>
         </div>
+        <canvas
+          id="strip"
+          width="96"
+          height="24"
+          hidden
+          aria-label="時間順の実入力4枚"
+        ></canvas>
+        <label
+          >計算ノード
+          <select id="power">
+            <option value="1024">増強 · 1024 単位/tick</option>
+            <option value="1">省電力 · 1 単位/tick</option>
+          </select></label
+        >
+        <p id="compute"></p>
+        <button id="skip" hidden>この検査を取り消して隔離</button>
         <h3>検査モデル</h3>
-        <p>試験台で正常品と欠品を撮影し、見分け方を学習します。</p>
+        <p id="hint">試験台で正常品と欠品を撮影し、見分け方を学習します。</p>
         <button class="primary" id="train" disabled>試験品を収集して学習</button
         ><progress id="progress" max="100" value="0"></progress>
         <p id="job" role="status">初期化中…</p>
@@ -46,7 +66,7 @@
         ><button id="deploy" disabled>候補を保存して配備</button
         ><button id="load">保存モデルを読込・配備</button>
         <label
-          >隔離する不良確率 ≥ <output id="value">0.50</output
+          >隔離する不良スコア ≥ <output id="value">0.50</output
           ><input
             id="threshold"
             type="range"
@@ -70,7 +90,8 @@
         <p id="lot"></p>
         <details>
           <summary>計測記録</summary>
-          <button id="newLot">次の24個を追跡する</button
+          <button id="replay">同じ投入系列で試運転を再開</button
+          ><button id="newLot">次の24個を追跡する</button
           ><button id="export">記録をJSONで保存</button>
           <pre id="report"></pre>
         </details>
