@@ -1,6 +1,6 @@
 ---
 name: vf-simulation
-description: Vision Factoryの搬送・製造・電力・契約会計、tick、推論キュー、モデル版、保存状態を変更または監査するときに使う。
+description: Vision Factoryの搬送・製造・電力・契約会計、tick、非同期推論キュー、工場セーブを変更または監査するときに使う。
 ---
 
 # 工場状態と非同期処理を安全に変更する
