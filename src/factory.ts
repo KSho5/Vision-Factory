@@ -4,6 +4,9 @@ import { cost, trainingCost } from "./compute";
 export const W = 12,
   H = 7,
   HZ = 4;
+// First unlocks follow real deliveries (one mine feeds a plate about every 2 s).
+export const PLATES = 5,
+  PARTS = 6;
 export const catalogue = {
   belt: ["ベルト", 2, 0],
   furnace: ["精錬炉", 100, 15],
@@ -204,8 +207,8 @@ function ship(s: Factory, c: Cell, p: Cargo) {
   }
   for (const [key, sku, n, bonus] of [
     ["ore.20", "ore", 20, 80],
-    ["press", "plate", 20, 120],
-    ["cnn.image.v1", "part", 12, 200],
+    ["press", "plate", PLATES, 120],
+    ["cnn.image.v1", "part", PARTS, 200],
   ] as const)
     if (s.delivered[sku] >= n && !s.tech.includes(key)) {
       s.tech.push(key);
@@ -260,7 +263,13 @@ export function observe(s: Factory, i: number, score: number) {
     throw Error("撮影対象が無効");
   c.job = { remaining: cost.image, score, version: s.version, at: s.tick };
 }
-export type Dispatch = { dock: number; sku: SKU; cash: number; held: boolean };
+export type Dispatch = {
+  dock: number;
+  sku: SKU;
+  cash: number;
+  held: boolean;
+  pass: boolean;
+};
 export function advance(s: Factory, receipts?: Dispatch[]) {
   if (observations(s).length) throw Error("ゲートの実入力待ち");
   s.tick++;
@@ -314,6 +323,7 @@ export function advance(s: Factory, receipts?: Dispatch[]) {
             dock: s.cells.indexOf(c),
             sku: p.sku,
             held: market === 0,
+            pass: p.quality === "pass",
             cash: market,
           });
           c.input.shift();

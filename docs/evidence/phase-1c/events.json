@@ -1,0 +1,42 @@
+[
+  {
+    "stage": "arrival",
+    "seconds": 0.001
+  },
+  {
+    "stage": "ghost",
+    "seconds": 2.419
+  },
+  {
+    "stage": "plate",
+    "seconds": 8.646
+  },
+  {
+    "stage": "bay",
+    "seconds": 17.357
+  },
+  {
+    "stage": "connected",
+    "seconds": 26.282
+  },
+  {
+    "stage": "audit",
+    "seconds": 52.763
+  },
+  {
+    "stage": "training",
+    "seconds": 59.142
+  },
+  {
+    "stage": "candidate",
+    "seconds": 106.78
+  },
+  {
+    "stage": "contract",
+    "seconds": 111.109
+  },
+  {
+    "stage": "won",
+    "seconds": 234.93
+  }
+]

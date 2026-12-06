@@ -1,6 +1,8 @@
 import "./yard.css";
 import {
   HZ,
+  PLATES,
+  PARTS,
   catalogue,
   arrows,
   newFactory,
@@ -23,6 +25,7 @@ import {
   type Kind,
   type Dispatch,
 } from "./factory";
+import { specimen } from "./sim";
 import { controls } from "./yard-input";
 import { guide, diagnosis, product, link, skuName, coord } from "./yard-guide";
 import { YardView } from "./factory-view";
@@ -33,15 +36,14 @@ import { SIDE } from "./camera-format";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 document.title = "Vision Factory | 第一鋳造所";
-document.body.innerHTML = `<header><b class="brand">◈ &nbsp; VISION FACTORY</b><span class="badge">第一鋳造所</span><div class="hud"><b id="cash" title="建設資金"></b><span id="power" title="電力需要 / 供給"></span></div><button id="pause">Ⅱ 停止</button><button id="speed">1×</button><button id="save">保存</button></header>
-<main><div class="order"><div><small>生産目標</small><h1 id="goal"></h1></div><span id="tip"></span><button id="guide">案内を隠す</button></div>
-<section id="field" aria-label="建設区画"><canvas id="yard" tabindex="0" aria-label="工場。Shiftドラッグで移動、スクロールで拡大"></canvas><div id="tiles"></div><div class="viewtools"><button id="reset">視点リセット</button><button id="quality" aria-pressed="false">軽量表示</button><span>Shift＋ドラッグで移動 · スクロールで拡大</span></div><div id="feedback" role="presentation"></div><span id="preview"></span></section>
-<section class="workbench"><div><small>建設パレット</small><div id="palette"></div></div><div class="tools"><button id="inspect">選択</button><button id="rotate">回転 → (R)</button><button id="remove">撤去</button></div></section>
-<section class="console"><div><small>出荷記録</small><p id="sales"></p><span id="stats"></span><br><span id="lot"></span> <button id="order" hidden>品質契約を開始</button></div><div><small>設備・検査</small><p id="detail"></p><button id="market" hidden></button><div id="optical" hidden><canvas id="feed" width="24" height="24" title="ゲート直近の実RGB"></canvas><small id="exposure"></small><button id="train">撮影・学習</button><button id="deploy" disabled>配備</button><button id="cancel" hidden>取消</button><span id="job"></span></div></div></section><footer><span id="notice" role="status">ベルトを精錬炉に置き換えて、板を出荷しよう。</span><div><a href="?line=image">欠品試験室 ↗</a>　<a href="?line=motion">回転試験室 ↗</a></div></footer></main>
+document.body.innerHTML = `<header><b class="brand">◈ &nbsp; VISION FACTORY</b><span class="badge">第一鋳造所</span><div class="hud"><b id="cash" title="建設資金"></b><span id="power" title="電力需要 / 供給"></span></div><button id="pause">Ⅱ 停止</button><button id="speed">1×</button><button id="save">保存</button><button id="helpButton">操作 ?</button></header>
+<main><div class="order"><div><small>生産目標</small><h1 id="goal"></h1></div><div class="step"><span id="tip"></span><button id="next"></button></div><button id="guide">案内を隠す</button></div>
+<section id="field" aria-label="建設区画"><canvas id="yard" tabindex="0" aria-label="工場。Shiftドラッグで移動、スクロールで拡大"></canvas><div id="tiles"></div><div class="viewtools"><button id="reset">視点リセット</button><button id="quality" aria-pressed="false">軽量表示</button></div><div id="feedback" role="presentation"></div><span id="preview"></span></section>
+<aside id="drawer" hidden><div class="drawer-head"><strong id="panelTitle"></strong><button id="closePanel">閉じる ×</button></div><div id="info"><p id="detail"></p><p id="connections"></p><button id="market" hidden></button></div><div id="archive"><p id="sales"></p><p id="stats"></p><p id="readiness"></p><p id="lot"></p><button id="order" hidden>品質契約を開始</button></div><div id="inspection"><p id="audit"></p><details id="specimens" open><summary>試験品と検査方式</summary><div class="samples"><figure><canvas class="sample" id="goodSample" width="24" height="24"></canvas><figcaption>正常試験品</figcaption></figure><figure><canvas class="sample" id="badSample" width="24" height="24"></canvas><figcaption>欠品試験品</figcaption></figure></div><div id="methods"><button id="aiMethod">画像ゲート</button> <button id="preciseMethod">精密検査</button></div></details><p id="qualityStep"></p><button id="prepare"></button><div id="optical"><p id="job"></p><button id="train">撮影・学習</button><button id="deploy" disabled>工場で使う（配備）</button><button id="cancel" hidden>取消</button><details><summary>実カメラ・計算の詳細</summary><canvas id="feed" width="24" height="24" title="ゲート直近の実RGB"></canvas><small id="exposure">まだ実ゲートの撮影はありません</small><p id="counts"></p></details></div></div><div id="help"><p>設備を置く：道具を選んで床をクリック。ベルトはドラッグで曲げて接続。</p><p>R：回転 ／ Esc：選択に戻る<br>Shift＋ドラッグ：視点移動<br>ホイール：拡大・縮小</p><a href="?line=image">欠品試験室 ↗</a>　<a href="?line=motion">回転試験室 ↗</a></div></aside><section class="workbench"><div><small>建設パレット</small> <button id="all">全設備</button><div id="palette"></div></div><div class="tools"><button id="inspect">選択</button><button id="rotate">回転 → (R)</button><button id="remove">撤去</button></div><nav><button id="inspectionButton" hidden>品質検査</button><button id="archiveButton">出荷・契約</button></nav></section><span id="notice" role="status"></span></main>
 <dialog id="resume"><small>WORKSHOP ARCHIVE</small><h2>鋳造所へようこそ</h2><p id="saved"></p><button id="continue">続きから</button> <button id="fresh">新規工場</button></dialog>`;
 let s = newFactory(),
   view = new YardView($("yard"), $("tiles")),
-  tool: Kind | "inspect" | "remove" = "furnace",
+  tool: Kind | "inspect" | "remove" = "inspect",
   dir = 0,
   selected = -1,
   hover = -1,
@@ -82,11 +84,85 @@ const desc: Record<Kind, string> = {
   dock: "全方向から受入・販売",
   bin: "全方向から受入・廃棄",
 };
-let guiding = true;
+let guiding = true,
+  all = false,
+  sampled = false,
+  armed = -1;
+let method: "gate" | "precise" | undefined;
+let passedAtDock = 0;
+type Panel = "archive" | "inspection" | "info" | "help";
+let panel: Panel | null = null;
+function openPanel(to: Panel | null) {
+  const changed = panel !== to;
+  panel = to;
+  if (to === "inspection" && !sampled) {
+    for (const [id, bad] of [
+      ["goodSample", false],
+      ["badSample", true],
+    ] as const)
+      showRGB(view.fixture(specimen(60413, 1, bad).shape), id);
+    sampled = true;
+  }
+  $("drawer").hidden = !to;
+  for (const k of ["archive", "inspection", "info", "help"])
+    $(k).hidden = k !== to;
+  if (changed) view.draw(s, paused ? 1 : Math.min(1, (acc * HZ) / 1000));
+  $("panelTitle").textContent = to
+    ? {
+        archive: "出荷記録・品質契約",
+        inspection: "品質検査室",
+        info: "選択した設備",
+        help: "工場の操作",
+      }[to]
+    : "";
+}
+for (const k of ["archive", "inspection", "help"] as const)
+  $(k + "Button").onclick = () => openPanel(panel === k ? null : k);
+$("closePanel").onclick = () => openPanel(null);
+$("all").onclick = () => {
+  all = !all;
+  ui();
+};
+const guidanceNow = (ports = 0) =>
+  guide(s, !!active, busy, !!candidate, ports, paused, method);
+function follow() {
+  const g = guidanceNow();
+  if (g.tool) {
+    choose(g.tool);
+    if (g.target >= 0) {
+      armed = g.target;
+      dir = g.dir ?? dir;
+      view.focusCell(g.target);
+      hover = g.target;
+      ui();
+    }
+  } else if (g.action === "inspect") {
+    choose("inspect");
+    selected = g.target;
+    openPanel("info");
+    view.focusCell(g.target);
+    ui();
+  } else if (g.action === "resume") $("pause").click();
+  else if (g.action === "inspection" || g.action === "archive")
+    openPanel(g.action);
+}
+$("next").onclick = $("prepare").onclick = follow;
+for (const [id, k] of [
+  ["aiMethod", "gate"],
+  ["preciseMethod", "precise"],
+] as const)
+  $(id).onclick = () => {
+    method = k;
+    $<HTMLDetailsElement>("specimens").open = false;
+    if (guidanceNow().tool === k) follow();
+    else choose(k);
+    ui();
+  };
 const records: {
   tick: number;
   dock: number;
   part: boolean;
+  pass: boolean;
   cash: number;
   held: boolean;
 }[] = [];
@@ -119,6 +195,8 @@ for (const k of Object.keys(catalogue) as Kind[]) {
   $("palette").append(b);
 }
 function choose(k: typeof tool) {
+  openPanel(null);
+  armed = -1;
   tool = k;
   selected = -1;
   note(
@@ -181,21 +259,36 @@ function ui() {
     : cnn
       ? "良品をそろえて品質契約へ"
       : press
-        ? `部品を出荷　${s.delivered.part} / 12`
-        : `金属板を出荷　${s.delivered.plate} / 20`;
+        ? `部品を出荷　${s.delivered.part} / ${PARTS}`
+        : s.delivered.plate
+          ? `板を出荷　${s.delivered.plate} / ${PLATES}`
+          : "加工して売上を増やす";
   while (records.length && records[0].tick <= s.tick - 60 * HZ) records.shift();
   const ports = new Set(records.filter((v) => v.part).map((v) => v.dock)).size;
-  const guidance = guide(s, !!active, busy, !!candidate, ports);
-  $("tip").textContent = guiding ? guidance.hint : "";
+  const guidance = guidanceNow(ports);
+  const aiming =
+    armed >= 0 && tool === guidance.tool && !placement(s, armed, tool);
+  $("next").hidden =
+    !guiding || !!s.wins || aiming || panel === guidance.action;
+  $("next").textContent = guidance.label;
+  $("inspectionButton").hidden = !cnn;
+  $("all").textContent = all ? "おすすめに戻る" : "全設備 ▴";
+  $("tip").textContent = guiding
+    ? aiming
+      ? `${coord(armed)} の床をクリックして設置　·　R 回転 ／ Esc 取消`
+      : guidance.hint
+    : "";
   $("guide").textContent = guiding ? "案内を隠す" : "案内を表示";
   view.tiles.forEach((t, i) => {
     const tag =
-      guiding && i === guidance.target
+      guiding && i === (aiming ? armed : guidance.target)
         ? guidance.tool === "furnace"
-          ? "炉の設置例"
+          ? "ここに精錬炉"
           : guidance.tool === "bin"
             ? "隔離出口"
-            : "確認"
+            : guidance.tool
+              ? catalogue[guidance.tool][0] + arrows[guidance.dir ?? 0]
+              : "向き・接続を確認"
         : "";
     if (t.dataset.tag !== tag) t.dataset.tag = tag;
   });
@@ -205,14 +298,22 @@ function ui() {
     $("goal").textContent = "増設稼働 · 2港から部品を出荷中";
   for (const [k, b] of palette) {
     const lock = !unlocked(s, k);
+    b.hidden =
+      lock ||
+      !(
+        all ||
+        guidance.tool === k ||
+        tool === k ||
+        ["belt", press ? "press" : "furnace"].includes(k)
+      );
     b.disabled = lock;
     b.classList.toggle("active", tool === k);
     if (!b.firstChild)
       b.innerHTML = `<img src="${icons.get(k)}" alt=""><span>${catalogue[k][0]}<em></em></span>`;
     b.querySelector("em")!.textContent = lock
       ? k === "press"
-        ? "板20で解放"
-        : "部品12で解放"
+        ? `板${PLATES}で解放`
+        : `部品${PARTS}で解放`
       : catalogue[k][1] + " CR";
     b.classList.toggle("suggested", guiding && guidance.tool === k);
   }
@@ -227,31 +328,68 @@ function ui() {
     ? `契約未精算 ${s.lot.n}/24（良品 ${s.lot.good}）· 残り ${Math.ceil(180 - (s.tick - s.lot.start) / HZ)}秒`
     : cnn
       ? (s.lastLot ? s.lastLot + " ｜ " : "") +
-        "開始後の検査通過24個中、良品23個 · 3分（8個/分）。未検査は通常売上"
+        `開始後に新造した検査合格品24個を契約優先の港へ。3分以内（8個/分）、良品23個以上で良品×20 CR、初成功はさらに160 CR。未検査は通常販売。失敗・中止は受領数×8 CRで精算。直近60ゲーム秒：検査合格の到着 ${records.filter((r) => r.pass).length}個。`
       : "納品で加工機・検査設備が解放されます";
   $("order").hidden = !cnn;
   $("order").textContent = s.lot ? "中止・通常精算" : "品質契約を開始";
-  $("detail").parentElement!.hidden = !sel && !cnn;
+  $("audit").textContent =
+    `出荷監査：良品 ${s.good} ・ 欠品流出 ${s.leaked}。検査は契約向けの部品を選びます。通常価格は変わりません。`;
   $("detail").textContent = sel
     ? `${coord(selected)} ${catalogue[sel.kind][0]} ${arrows[sel.dir]} · ${diagnosis(s, selected)} · 在庫 ${contents(sel)}　${desc[sel.kind]}`
     : tool in catalogue
       ? `${catalogue[tool as Kind][0]} ${arrows[dir]}　${desc[tool as Kind]}`
       : "区画をクリックして設備の状態を表示";
+  $("connections").textContent = sel
+    ? outputs(sel)
+        .map(
+          (d, n) =>
+            `${n === 0 ? "正面" : "右手"} ${arrows[d]} ${neighbor(selected, d) < 0 ? "区画外" : coord(neighbor(selected, d))}：${link(s, selected, d, product(sel))}`,
+        )
+        .join(" ／ ")
+    : "";
+  $("readiness").textContent =
+    cnn && !s.lot && !s.wins ? `準備：${guidance.hint}` : "";
   $("market").hidden = sel?.kind !== "dock";
   $("market").textContent = sel?.contract
     ? "納品先：契約優先（切替）"
     : "納品先：通常市場（切替）";
-  $("optical").hidden = !cnn;
+  $("qualityStep").textContent =
+    guidance.action === "inspection" &&
+    !method &&
+    !s.cells.some((c) => c?.kind === "gate" || c?.kind === "precise")
+      ? "画像ゲートは撮影・学習して複数ラインで共用。精密検査は学習不要で1個5秒。"
+      : guidance.hint;
+  $("prepare").hidden = !["build", "inspect", "resume", "archive"].includes(
+    guidance.action,
+  );
+  $("prepare").textContent = guidance.label;
+  const ai =
+    method === "gate" ||
+    s.cells.some((c) => c?.kind === "gate" || c?.kind === "node") ||
+    busy ||
+    candidate ||
+    active;
+  $("optical").hidden = !cnn || !ai;
+  $("counts").textContent =
+    `この訪問で検査合格品を ${passedAtDock} 個出荷。未検査通過 ${s.bypassed} ／ 隔離判定 ${s.rejected} ／ 計算期限超過 ${s.missed}`;
   disabled("train", busy || !g.nodes || !!candidate);
   disabled("deploy", !candidate || busy || !!s.training || !g.nodes);
   $("cancel").hidden = (!busy && !candidate) || (busy && !!candidate);
   $("job").textContent =
     (active ? `v${s.version} 稼働 · ` : "") +
-    (job || (!g.nodes ? "ノードを建設" : "未配備は未検査出荷")) +
-    (s.training ? ` · 計算残 ${s.training}` : "") +
-    (cnn
-      ? ` ｜ 未検査 ${s.bypassed} · 期限超過 ${s.missed}${s.missed ? "（ノード増設で改善）" : ""}`
+    (job ||
+      (active ? "検査を運転中" : "未配備。試験品を撮影して学習します。")) +
+    (!g.nodes ? " · 空地に計算ノードを建設してください" : "") +
+    (s.training
+      ? ` · 工場の計算残 ${s.training}${paused ? "（停止中：上の「再開」で進みます）" : g.demand > g.supply ? "（電力不足）" : ""}`
       : "");
+  $("inspectionButton").textContent = busy
+    ? "品質検査 · 処理中"
+    : candidate
+      ? "品質検査 · 候補あり"
+      : /Error|失敗/.test(job)
+        ? "品質検査 · 要確認"
+        : "品質検査";
   preview();
 }
 function preview() {
@@ -308,7 +446,7 @@ function preview() {
             out: c?.out ?? null,
           }),
         );
-      ports.push({ cell: n, ok: state === "接続" });
+      ports.push({ cell: n, ok: state === "接続" || state === "搬送待ち" });
       routes.push((d === dir ? "正面" : "右側") + arrows[d] + state);
     }
   show(tool, !!reason);
@@ -320,6 +458,7 @@ function act(i: number) {
   const c = s.cells[i];
   if (tool === "inspect") {
     selected = i;
+    openPanel(c ? "info" : null);
   } else if (tool === "remove") {
     if (!c || c.fixed) {
       note("固定設備または空地です");
@@ -346,6 +485,7 @@ function act(i: number) {
     )
       return;
     if (build(s, i, tool, dir, true)) {
+      armed = -1;
       selected = i;
       note(`${coord(i)} に${catalogue[tool][0]}を設置 · ${desc[tool]}`);
     }
@@ -420,8 +560,8 @@ $("market").onclick = () => {
   if (c?.kind === "dock") c.contract = !c.contract;
   ui();
 };
-function showRGB(rgb: Uint8Array) {
-  const ctx = ($("feed") as HTMLCanvasElement).getContext("2d")!,
+function showRGB(rgb: Uint8Array, id = "feed") {
+  const ctx = ($(id) as HTMLCanvasElement).getContext("2d")!,
     img = ctx.createImageData(SIDE, SIDE);
   for (let i = 0; i < SIDE * SIDE; i++) {
     img.data.set(rgb.subarray(i * 3, i * 3 + 3), i * 4);
@@ -434,6 +574,7 @@ $("train").onclick = async () => {
   if (busy || candidate || !grid(s).nodes || !s.tech.includes("cnn.image.v1"))
     return;
   busy = true;
+  $<HTMLDetailsElement>("specimens").open = false;
   const id = ++token;
   let result: Model | undefined;
   const check = async () => {
@@ -542,16 +683,20 @@ function frame(now: number) {
         const receipts: Dispatch[] = [];
         advance(s, receipts);
         acc -= 1000 / HZ;
-        for (const { dock, sku, held, cash } of receipts) {
+        for (const { dock, sku, held, cash, pass } of receipts) {
+          if (pass) passedAtDock++;
           records.push({
             tick: s.tick,
             dock,
             part: sku === "part",
             cash,
             held,
+            pass,
           });
           const t = view.tiles[dock];
-          t.dataset.ship = held ? "契約 +1" : `${skuName[sku]} +${cash} CR`;
+          t.dataset.ship = held
+            ? "契約受領 +1"
+            : `${pass ? "検査合格" : skuName[sku]} +${cash} CR`;
           t.getAnimations().forEach((a) => a.cancel());
           t.animate(
             [{ opacity: 1 }, { opacity: 1, offset: 0.64 }, { opacity: 0 }],

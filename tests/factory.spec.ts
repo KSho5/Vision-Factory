@@ -33,7 +33,16 @@ async function point(p: Page, i: number, click = false) {
   if (click) await p.mouse.click(x, y);
 }
 async function put(p: Page, name: string, i: number) {
-  await p.locator("#palette button").filter({ hasText: name }).click();
+  const button = p.locator("#palette button").filter({ hasText: name });
+  if (!(await button.isVisible())) await p.locator("#all").click();
+  await button.click();
+  // The drawer gives its width back to the scene; wait for projection at the new size.
+  await p.evaluate(
+    () =>
+      new Promise<void>((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => r())),
+      ),
+  );
   await point(p, i, true);
   await expect(tile(p, i)).toHaveAttribute("aria-label", new RegExp(name));
 }
@@ -47,6 +56,7 @@ async function shot(p: Page, t: TestInfo, name: string) {
 async function beforeInspection(p: Page, t: TestInfo) {
   await open(p);
   await shot(p, t, "01-start");
+  await p.locator("#next").click();
   await point(p, 38);
   await shot(p, t, "02-preview");
   await p.locator("#rotate").click();
@@ -63,9 +73,43 @@ async function beforeInspection(p: Page, t: TestInfo) {
     timeout: 60000,
   });
   await put(p, "加工機", 40);
-  await expect(p.locator("#order")).toBeVisible({ timeout: 60000 });
+  await expect(p.locator("#inspectionButton")).toBeVisible({ timeout: 60000 });
   await shot(p, t, "04-parts");
 }
+test("guide is optional: panels isolate input and the unlocked catalogue remains available", async ({
+  page: p,
+}) => {
+  await open(p);
+  await p.setViewportSize({ width: 1280, height: 720 });
+  const cash = await p.locator("#cash").textContent();
+  await p.locator("#guide").click();
+  await expect(p.locator("#next")).toBeHidden();
+  await p.locator("#all").click();
+  await expect(p.locator("#palette button:visible")).toHaveText([
+    /ベルト/,
+    /精錬炉/,
+    /分岐器/,
+    /採掘機/,
+    /出荷港/,
+    /発電機/,
+  ]);
+  await p.locator("#helpButton").click();
+  await p.locator("#help p").first().click();
+  expect(await p.locator("#cash").textContent()).toBe(cash);
+  expect(
+    await p.evaluate(
+      () => document.documentElement.scrollHeight <= innerHeight,
+    ),
+  ).toBeTruthy();
+  await p.locator("#closePanel").click();
+  await put(p, "精錬炉", 38);
+  await p.locator("#guide").click();
+  await expect(p.locator("#next")).toHaveText("運転を再開");
+  await p.locator("#next").click();
+  await expect(p.locator("#goal")).toContainText("板を出荷", {
+    timeout: 20000,
+  });
+});
 test("continuous bent belt merges a second mine and feeds a fork", async ({
   page: p,
 }, t) => {
@@ -180,8 +224,10 @@ test("freely built line: blockage, real CNN, quality lot, expansion and revisit"
   await put(p, "廃棄箱", 54);
   await put(p, "計算ノード", 66);
   await p.locator("#pause").click();
+  await p.locator("#inspectionButton").click();
   await p.locator("#train").click();
   await put(p, "出荷港", 17);
+  await p.locator("#inspectionButton").click();
   // WebGL readbacks and eight real CPU epochs share the hosted runner. This
   // wall-clock allowance does not relax the in-game deadline or lot assertions.
   await expect(p.locator("#deploy")).toBeEnabled({
@@ -192,6 +238,7 @@ test("freely built line: blockage, real CNN, quality lot, expansion and revisit"
   const evaluation = await p.locator("#job").innerText();
   await p.locator("#deploy").click();
   await expect(p.locator("#job")).toContainText("配備完了");
+  await p.locator("#archiveButton").click();
   await p.locator("#order").click();
   await p.locator("#pause").click();
   await expect(p.locator("#lot")).toContainText("品質契約達成", {
@@ -309,6 +356,7 @@ test("dedicated inspector: no learning or compute node required", async ({
   await beforeInspection(p, t);
   await put(p, "精密検査", 43);
   await put(p, "出荷港", 55);
+  await p.locator("#archiveButton").click();
   await p.locator("#order").click();
   await expect(p.locator("#lot")).toContainText("品質契約達成", {
     timeout: 60000,

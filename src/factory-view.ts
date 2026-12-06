@@ -203,6 +203,13 @@ export class YardView {
       row = Math.floor((p.z + H) / 2);
     return col >= 0 && col < W && row >= 0 && row < H ? row * W + col : -1;
   }
+  focusCell(i: number) {
+    const r = this.canvas.getBoundingClientRect();
+    const p = new T.Vector3(X(i), 0, Z(i)).project(this.camera);
+    if (Math.abs(p.x) > 0.78 || Math.abs(p.y) > 0.68) {
+      this.shift((-p.x * r.width) / 2, (p.y * r.height) / 2);
+    }
+  }
   reset() {
     this.pan.set(-0.8, 0, 0.3);
     this.zoom = 1;

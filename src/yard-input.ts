@@ -25,7 +25,11 @@ export function controls(
     mode = "idle";
     id = last = -1;
   };
-  const pick = (x: number, y: number) => view.pick(x, y, h.inspect());
+  // A captured stroke can leave the canvas or cross a floating view control.
+  const pick = (x: number, y: number) =>
+    document.elementFromPoint(x, y) === canvas
+      ? view.pick(x, y, h.inspect())
+      : -1;
   canvas.oncontextmenu = (e) => e.preventDefault();
   canvas.onpointerdown = (e) => {
     if (!h.ready() || id >= 0) return;
