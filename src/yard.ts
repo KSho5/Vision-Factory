@@ -95,6 +95,8 @@ $("guide").onclick = () => {
   guiding = !guiding;
   ui();
 };
+$("quality").ariaPressed = String(view.lightweight);
+$("quality").classList.toggle("active", view.lightweight);
 $("quality").onclick = () => {
   const b = $("quality");
   const low = b.ariaPressed !== "true";
@@ -572,7 +574,7 @@ function frame(now: number) {
       note(`端末処理停止。設備確認後に再開してください：${e}`);
     }
   }
-  view.draw(s, paused ? 1 : Math.min(1, (acc * HZ) / 1000));
+  view.draw(s, paused ? 1 : Math.min(1, (acc * HZ) / 1000), busy);
   if (now - lastUI > 180) {
     ui();
     lastUI = now;

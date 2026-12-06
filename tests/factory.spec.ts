@@ -182,7 +182,11 @@ test("freely built line: blockage, real CNN, quality lot, expansion and revisit"
   await p.locator("#pause").click();
   await p.locator("#train").click();
   await put(p, "出荷港", 17);
-  await expect(p.locator("#deploy")).toBeEnabled({ timeout: 120000 });
+  // WebGL readbacks and eight real CPU epochs share the hosted runner. This
+  // wall-clock allowance does not relax the in-game deadline or lot assertions.
+  await expect(p.locator("#deploy")).toBeEnabled({
+    timeout: process.env.CI ? 240000 : 120000,
+  });
   await p.locator("#pause").click();
   const start = await save(p);
   const evaluation = await p.locator("#job").innerText();

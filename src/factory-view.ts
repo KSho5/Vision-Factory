@@ -41,6 +41,9 @@ export class YardView {
   private cursor = new T.Vector3();
   private projected = true;
   private labelsDirty = true;
+  private paint = true;
+  private lastAlpha = -1;
+  private previewID = "";
   constructor(
     private canvas: HTMLCanvasElement,
     overlay: HTMLElement,
@@ -50,8 +53,17 @@ export class YardView {
       antialias: true,
       alpha: true,
     });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-    this.renderer.shadowMap.enabled = true;
+    // On CPU WebGL, main-view fill and repeated shadow passes contend with real TF.js training.
+    // Only display resolution changes. The optical target always remains 24x24.
+    const gl = this.renderer.getContext(),
+      ext = gl.getExtension("WEBGL_debug_renderer_info");
+    const software =
+      ext &&
+      /swiftshader|llvmpipe|software rasterizer/i.test(
+        gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
+      );
+    this.quality(!software);
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.type = T.PCFShadowMap;
     this.scene.background = new T.Color("#9cafa9");
     this.scene.add(new T.HemisphereLight(0xfff6df, 0x9ac2d4, 2.1));
@@ -87,9 +99,14 @@ export class YardView {
     this.scene.add(this.lab);
   }
   private high = true;
+  get lightweight() {
+    return !this.high;
+  }
   quality(high: boolean) {
+    this.paint = true;
+    this.renderer.shadowMap.needsUpdate = true;
     this.high = high;
-    this.renderer.setPixelRatio(high ? Math.min(devicePixelRatio, 1.5) : 1);
+    this.renderer.setPixelRatio(high ? Math.min(devicePixelRatio, 1.5) : 0.6);
     this.renderer.shadowMap.enabled = high;
   }
   // All photographs are taken with the original eye/light direction, without stage effects.
@@ -217,6 +234,17 @@ export class YardView {
     selected: number,
     ports: { cell: number; ok: boolean }[],
   ) {
+    const signature = [
+      i,
+      k,
+      d,
+      invalid,
+      selected,
+      ...ports.map((p) => `${p.cell}/${p.ok}`),
+    ].join(":");
+    if (signature === this.previewID) return;
+    this.previewID = signature;
+    this.paint = true;
     const key = k + "/" + invalid;
     if (key !== this.ghostKey) {
       this.ghostKey = key;
@@ -291,7 +319,10 @@ export class YardView {
           g.updateMatrixWorld(true);
           this.structures.set(i, { key, g });
         }
-        this.projected = this.labelsDirty = true;
+        this.projected =
+          this.labelsDirty =
+          this.renderer.shadowMap.needsUpdate =
+            true;
       }
       if (!c) continue;
       const g = this.structures.get(i)!.g;
@@ -328,7 +359,17 @@ export class YardView {
       }
   }
   private lastTick = -1;
-  draw(s: Factory, alpha: number) {
+  private lastDraw = 0;
+  draw(s: Factory, alpha: number, learning = false) {
+    const now = performance.now();
+    if (
+      learning &&
+      this.lightweight &&
+      !this.paint &&
+      !this.projected &&
+      now - this.lastDraw < 65
+    )
+      return;
     this.sync(s, alpha);
     const w = this.canvas.clientWidth,
       h = this.canvas.clientHeight;
@@ -338,6 +379,16 @@ export class YardView {
       this.renderer.setSize(w, h, false);
       this.aim();
     }
+    if (
+      !this.paint &&
+      this.lastAlpha === alpha &&
+      this.lastTick === s.tick &&
+      !this.labelsDirty &&
+      !this.projected
+    )
+      return;
+    this.paint = false;
+    this.lastAlpha = alpha;
     if (this.lastTick !== s.tick || this.labelsDirty || this.projected) {
       for (const [i, t] of this.tiles.entries()) {
         const c = s.cells[i];
@@ -369,6 +420,7 @@ export class YardView {
       this.lastTick = s.tick;
       this.projected = this.labelsDirty = false;
     }
+    this.lastDraw = now;
     this.renderer.render(this.scene, this.camera);
   }
 }
