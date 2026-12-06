@@ -47,6 +47,6 @@ E2Eはビルド成果物を `/Vision-Factory/` で配信し、静止画と動画
 - [開発・検証計画](docs/development.md) — 段階ごとの完了条件と検証方法
 - [AGENTS.md](AGENTS.md) — 開発エージェントの基本ルール
 
-[Issue #1](https://github.com/KSho5/Vision-Factory/issues/1) の小さな稼働工場を土台に、[Issue #2](https://github.com/KSho5/Vision-Factory/issues/2) で動画認識・計算制約・自動配信を加えました。[Issue #3](https://github.com/KSho5/Vision-Factory/issues/3) で自由建設・生産・実AI検査・契約・増設をつなぎました。続いてAIの技術ツリー（MLP/CNN、カメラ、計算設備など）を導入し、Vertical Sliceで動画検査を同じ生産工場に統合して20〜30分程度の一巡を目指します。その後、再学習、計算基盤の運用、大規模工場へと発展させます。実装タスクと現状は [Issues](https://github.com/KSho5/Vision-Factory/issues) を参照してください。
+[Issue #1](https://github.com/KSho5/Vision-Factory/issues/1) の小さな稼働工場を土台に、[Issue #2](https://github.com/KSho5/Vision-Factory/issues/2) で動画認識・計算制約・自動配信を加えました。[Issue #3](https://github.com/KSho5/Vision-Factory/issues/3) で自由建設・生産・実AI検査・契約・増設をつなぎました。実プレイで初見の分かりにくさ・立体感の不足が判明したため、次は [Issue #5](https://github.com/KSho5/Vision-Factory/issues/5) で3D工場・建設操作・初見体験を改善します。その品質受入後に [Issue #4](https://github.com/KSho5/Vision-Factory/issues/4) のAI技術ツリー（MLP/CNN、カメラ、計算設備など）を導入し、Vertical Sliceで動画検査を同じ生産工場に統合して20〜30分程度の一巡を目指します。その後、再学習、計算基盤の運用、大規模工場へと発展させます。実装タスクと現状は [Issues](https://github.com/KSho5/Vision-Factory/issues) を参照してください。
 
 製品全体の不変条件と、各Issueの必須成果、調整可能な初期値・目標を区別します。開発エージェント向けの専門作業手順は [.agents/skills/](.agents/skills/) にあり、必要なときだけ参照します。
