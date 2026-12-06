@@ -119,6 +119,25 @@ test("dedicated quality lot pays once. Old stock and bypass cannot fill it", () 
   settle(s);
   assert.equal(s.cash, before + 8 * partial);
 });
+test("display receipts aggregate actual market sales, not unliquidated contracts or bonuses", () => {
+  const s = production();
+  assert(build(s, 42, "precise", 0, true));
+  assert(build(s, 54, "bin", 0));
+  startLot(s);
+  const cash = s.cash;
+  const receipts: import("../src/factory").Dispatch[] = [];
+  for (let t = 0; t < 300; t++) {
+    advance(s, receipts);
+    if (s.lot!.n >= 3) break;
+  }
+  assert.equal(s.lot!.n, 3);
+  assert.equal(receipts.filter((r) => r.held).length, 3);
+  assert.equal(
+    receipts.reduce((sum, r) => sum + r.cash, 0),
+    s.cash - cash,
+  );
+  assert(receipts.every((r) => r.dock === 45 && r.sku === "part"));
+});
 test("virtual inspection survives a snapshot, honors node removal and old model score", () => {
   const s = production();
   assert(build(s, 42, "gate", 0, true));

@@ -1,6 +1,5 @@
 import "./yard.css";
 import {
-  W,
   HZ,
   catalogue,
   arrows,
@@ -22,7 +21,10 @@ import {
   unlocked,
   TRAIN_WORK,
   type Kind,
+  type Dispatch,
 } from "./factory";
+import { controls } from "./yard-input";
+import { guide, diagnosis, product, link, skuName, coord } from "./yard-guide";
 import { YardView } from "./factory-view";
 import { ready, train, probability, reload, type Model } from "./ml";
 import { collect } from "./sampling";
@@ -31,11 +33,11 @@ import { SIDE } from "./camera-format";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 document.title = "Vision Factory | 第一鋳造所";
-document.body.innerHTML = `<header><b class="brand">◈ &nbsp; VISION FACTORY</b><span class="badge">WORKS &nbsp; 01</span><div class="hud"><b id="cash"></b><span id="power"></span></div><button id="pause">Ⅱ 停止</button><button id="speed">1×</button><button id="save">保存</button></header>
-<main><div class="order"><div><small>PRODUCTION ORDER</small><h1 id="goal"></h1></div><span id="tip"></span></div>
-<section id="field" aria-label="建設区画"><canvas id="yard"></canvas><div id="tiles"></div><b class="stamp">N ↑ &nbsp; / &nbsp; 鋳造区画 01</b><span id="preview">精錬炉をベルト上に建設できます</span></section>
-<section class="workbench"><div><small>BUILD &nbsp; / &nbsp; 建設パレット</small><div id="palette"></div></div><div class="tools"><button id="inspect">選択</button><button id="rotate">回転 → (R)</button><button id="remove">撤去</button></div></section>
-<section class="console"><div><small>DISPATCH &nbsp; / &nbsp; 出荷記録</small><p id="stats"></p><span id="lot"></span> <button id="order" hidden>品質契約を開始</button></div><div><small>STATION &nbsp; / &nbsp; 設備</small><p id="detail"></p><button id="market" hidden></button><div id="optical" hidden><canvas id="feed" width="24" height="24" title="ゲート直近の実RGB"></canvas><button id="train">撮影・学習</button><button id="deploy" disabled>配備</button><button id="cancel" hidden>取消</button><span id="job"></span></div></div></section><footer><span id="notice" role="status">ベルトを精錬炉に置き換えて、板を出荷しよう。</span><div><a href="?line=image">欠品試験室 ↗</a>　<a href="?line=motion">回転試験室 ↗</a></div></footer></main>
+document.body.innerHTML = `<header><b class="brand">◈ &nbsp; VISION FACTORY</b><span class="badge">第一鋳造所</span><div class="hud"><b id="cash" title="建設資金"></b><span id="power" title="電力需要 / 供給"></span></div><button id="pause">Ⅱ 停止</button><button id="speed">1×</button><button id="save">保存</button></header>
+<main><div class="order"><div><small>生産目標</small><h1 id="goal"></h1></div><span id="tip"></span><button id="guide">案内を隠す</button></div>
+<section id="field" aria-label="建設区画"><canvas id="yard" tabindex="0" aria-label="工場。Shiftドラッグで移動、スクロールで拡大"></canvas><div id="tiles"></div><div class="viewtools"><button id="reset">視点リセット</button><button id="quality" aria-pressed="false">軽量表示</button><span>Shift＋ドラッグで移動 · スクロールで拡大</span></div><div id="feedback" role="presentation"></div><span id="preview"></span></section>
+<section class="workbench"><div><small>建設パレット</small><div id="palette"></div></div><div class="tools"><button id="inspect">選択</button><button id="rotate">回転 → (R)</button><button id="remove">撤去</button></div></section>
+<section class="console"><div><small>出荷記録</small><p id="sales"></p><span id="stats"></span><br><span id="lot"></span> <button id="order" hidden>品質契約を開始</button></div><div><small>設備・検査</small><p id="detail"></p><button id="market" hidden></button><div id="optical" hidden><canvas id="feed" width="24" height="24" title="ゲート直近の実RGB"></canvas><small id="exposure"></small><button id="train">撮影・学習</button><button id="deploy" disabled>配備</button><button id="cancel" hidden>取消</button><span id="job"></span></div></div></section><footer><span id="notice" role="status">ベルトを精錬炉に置き換えて、板を出荷しよう。</span><div><a href="?line=image">欠品試験室 ↗</a>　<a href="?line=motion">回転試験室 ↗</a></div></footer></main>
 <dialog id="resume"><small>WORKSHOP ARCHIVE</small><h2>鋳造所へようこそ</h2><p id="saved"></p><button id="continue">続きから</button> <button id="fresh">新規工場</button></dialog>`;
 let s = newFactory(),
   view = new YardView($("yard"), $("tiles")),
@@ -58,6 +60,12 @@ let active: Model | undefined,
   sample: Uint8Array | undefined;
 const note = (m: string) => {
   $("notice").textContent = m;
+  const t = $("feedback");
+  t.textContent = m;
+  t.getAnimations().forEach((a) => a.cancel());
+  t.animate([{ opacity: 1 }, { opacity: 1, offset: 0.78 }, { opacity: 0 }], {
+    duration: 2400,
+  });
 };
 const disabled = (id: string, b: boolean) =>
   (($(id) as HTMLButtonElement).disabled = b);
@@ -74,8 +82,32 @@ const desc: Record<Kind, string> = {
   dock: "全方向から受入・販売",
   bin: "全方向から受入・廃棄",
 };
-const coord = (i: number) =>
-  `${String.fromCharCode(65 + (i % W))}${1 + Math.floor(i / W)}`;
+let guiding = true;
+const records: {
+  tick: number;
+  dock: number;
+  part: boolean;
+  cash: number;
+  held: boolean;
+}[] = [];
+const icons = view.icons();
+$("guide").onclick = () => {
+  guiding = !guiding;
+  ui();
+};
+$("quality").onclick = () => {
+  const b = $("quality");
+  const low = b.ariaPressed !== "true";
+  b.ariaPressed = String(low);
+  b.classList.toggle("active", low);
+  view.quality(!low);
+};
+$("reset").onclick = () => {
+  cancelGesture();
+  view.reset();
+  hover = -1;
+  preview();
+};
 const palette = new Map<Kind, HTMLButtonElement>();
 for (const k of Object.keys(catalogue) as Kind[]) {
   const b = document.createElement("button");
@@ -109,7 +141,29 @@ $("rotate").onclick = turn;
 document.addEventListener("keydown", (e) => {
   if (!started || e.ctrlKey || e.metaKey) return;
   if (e.key.toLowerCase() === "r") turn();
-  if (e.key === "Escape") choose("inspect");
+  if (e.key === "Escape") {
+    cancelGesture();
+    choose("inspect");
+  }
+  if (e.target === $("yard")) {
+    const delta: Record<string, [number, number]> = {
+      ArrowLeft: [60, 0],
+      ArrowRight: [-60, 0],
+      ArrowUp: [0, 60],
+      ArrowDown: [0, -60],
+    };
+    if (delta[e.key]) {
+      e.preventDefault();
+      cancelGesture();
+      view.shift(...delta[e.key]);
+      hover = -1;
+      preview();
+    }
+    if (e.code === "Space") {
+      e.preventDefault();
+      $("pause").click();
+    }
+  }
 });
 function ui() {
   const g = grid(s),
@@ -127,21 +181,38 @@ function ui() {
       : press
         ? `部品を出荷　${s.delivered.part} / 12`
         : `金属板を出荷　${s.delivered.plate} / 20`;
-  $("tip").textContent = s.wins
-    ? "別の鉱床に採掘機を増設できます"
-    : cnn
-      ? !active && !s.cells.some((c) => c?.kind === "precise")
-        ? "ゲートと計算ノードを置いて学習。精密検査なら学習不要。"
-        : "直進は合格、右手は隔離。両方の出口をつなごう。"
-      : press
-        ? "精錬炉の下流に加工機を設置しよう。"
-        : "稼働中のベルトを精錬炉 → に置き換えよう。";
+  while (records.length && records[0].tick <= s.tick - 60 * HZ) records.shift();
+  const ports = new Set(records.filter((v) => v.part).map((v) => v.dock)).size;
+  const guidance = guide(s, !!active, busy, !!candidate, ports);
+  $("tip").textContent = guiding ? guidance.hint : "";
+  $("guide").textContent = guiding ? "案内を隠す" : "案内を表示";
+  view.tiles.forEach((t, i) => {
+    const tag =
+      guiding && i === guidance.target
+        ? guidance.tool === "furnace"
+          ? "炉の設置例"
+          : guidance.tool === "bin"
+            ? "隔離出口"
+            : "確認"
+        : "";
+    if (t.dataset.tag !== tag) t.dataset.tag = tag;
+  });
+  $("sales").textContent =
+    `直近60秒　出荷 ${records.length}個 · 通常売上 ${records.reduce((n, v) => n + v.cash, 0)} CR ｜ 部品出荷港 ${ports}`;
+  if (s.wins && ports >= 2)
+    $("goal").textContent = "増設稼働 · 2港から部品を出荷中";
   for (const [k, b] of palette) {
     const lock = !unlocked(s, k);
     b.disabled = lock;
     b.classList.toggle("active", tool === k);
-    const label = `${catalogue[k][0]} <em>${lock ? (k === "press" ? "板20" : "部品12") : catalogue[k][1] + " CR"}</em>`;
-    if (b.innerHTML !== label) b.innerHTML = label;
+    if (!b.firstChild)
+      b.innerHTML = `<img src="${icons.get(k)}" alt=""><span>${catalogue[k][0]}<em></em></span>`;
+    b.querySelector("em")!.textContent = lock
+      ? k === "press"
+        ? "板20で解放"
+        : "部品12で解放"
+      : catalogue[k][1] + " CR";
+    b.classList.toggle("suggested", guiding && guidance.tool === k);
   }
   for (const k of ["inspect", "remove"])
     $(k).classList.toggle("active", k === tool);
@@ -151,14 +222,16 @@ function ui() {
   $("stats").textContent =
     `鉱石 ${s.delivered.ore}　 板 ${s.delivered.plate}　 部品 ${s.delivered.part}　｜　良品 ${s.good} · 流出 ${s.leaked} · 隔離判定 ${s.rejected}`;
   $("lot").textContent = s.lot
-    ? `契約 ${s.lot.n}/24 · 残り ${Math.ceil(180 - (s.tick - s.lot.start) / HZ)}秒`
+    ? `契約未精算 ${s.lot.n}/24（良品 ${s.lot.good}）· 残り ${Math.ceil(180 - (s.tick - s.lot.start) / HZ)}秒`
     : cnn
-      ? s.lastLot || "24個中良品23個 · 180秒以内"
+      ? (s.lastLot ? s.lastLot + " ｜ " : "") +
+        "開始後の検査通過24個中、良品23個 · 3分（8個/分）。未検査は通常売上"
       : "納品で加工機・検査設備が解放されます";
   $("order").hidden = !cnn;
   $("order").textContent = s.lot ? "中止・通常精算" : "品質契約を開始";
+  $("detail").parentElement!.hidden = !sel && !cnn;
   $("detail").textContent = sel
-    ? `${coord(selected)} ${catalogue[sel.kind][0]} ${arrows[sel.dir]} · ${sel.blocked ? "出口で停止" : sel.work ? "処理中" : "待機・搬送"} · 在庫 ${contents(sel)}　${desc[sel.kind]}`
+    ? `${coord(selected)} ${catalogue[sel.kind][0]} ${arrows[sel.dir]} · ${diagnosis(s, selected)} · 在庫 ${contents(sel)}　${desc[sel.kind]}`
     : tool in catalogue
       ? `${catalogue[tool as Kind][0]} ${arrows[dir]}　${desc[tool as Kind]}`
       : "区画をクリックして設備の状態を表示";
@@ -174,58 +247,71 @@ function ui() {
     (active ? `v${s.version} 稼働 · ` : "") +
     (job || (!g.nodes ? "ノードを建設" : "未配備は未検査出荷")) +
     (s.training ? ` · 計算残 ${s.training}` : "") +
-    (cnn ? ` ｜ 素通し ${s.bypassed} · 期限超過 ${s.missed}` : "");
+    (cnn
+      ? ` ｜ 未検査 ${s.bypassed} · 期限超過 ${s.missed}${s.missed ? "（ノード増設で改善）" : ""}`
+      : "");
   preview();
 }
 function preview() {
-  for (const i of view.tiles.keys()) {
-    const t = view.tiles[i];
-    t.classList.toggle("selected", i === selected);
-    t.classList.remove("ghost", "invalid", "port", "connected");
-    delete t.dataset.ghost;
-  }
+  const ports: { cell: number; ok: boolean }[] = [];
+  const show = (k: Kind | null = null, invalid = false) =>
+    view.preview(hover, k, dir, invalid, selected, ports);
   if (hover < 0) {
+    show();
     $("preview").textContent =
       tool === "inspect"
-        ? "区画を選択して設備を確認"
+        ? "設備をクリックして状態を確認"
         : tool === "remove"
           ? "設備を選択して撤去"
-          : `${catalogue[tool][0]} ${arrows[dir]} · Rで回転`;
+          : `${catalogue[tool][0]} · ${desc[tool]} ｜ ${catalogue[tool][1]} CR · Rで回転`;
     return;
   }
-  const c = s.cells[hover],
-    t = view.tiles[hover];
+  const c = s.cells[hover];
   if (tool === "inspect" || tool === "remove") {
+    show();
     $("preview").textContent =
       `${coord(hover)} · ${c ? catalogue[c.kind][0] + (c.fixed ? "（固定）" : `　返金 ${c.paid} CR`) : "空地"}`;
     return;
   }
   if (hover === selected && c?.kind === tool) {
+    show();
     $("preview").textContent =
       `${coord(hover)} · ${catalogue[c.kind][0]} ${arrows[c.dir]} 設置済み`;
     return;
   }
   const reason = placement(s, hover, tool);
-  t.classList.add(reason ? "invalid" : "ghost");
-  t.dataset.ghost = arrows[dir];
+
   const routes: string[] = [];
   if (!reason && ["furnace", "press", "gate", "precise"].includes(tool)) {
     const n = neighbor(hover, (dir + 2) % 4),
       src = s.cells[n],
-      ok = src && outputs(src).includes(dir);
-    view.tiles[n]?.classList.add(ok ? "connected" : "port");
+      ok =
+        !!src &&
+        outputs(src).includes(dir) &&
+        accepts({ ...src, kind: tool, dir }, dir, product(src));
+    ports.push({ cell: n, ok });
     routes.push(ok ? "入口○" : "入口未接続");
   }
   if (!reason)
     for (const d of outputs({ ...c!, kind: tool, dir })) {
       const n = neighbor(hover, d),
-        dest = s.cells[n],
-        ok = dest && accepts(dest, d);
-      view.tiles[n]?.classList.add(ok ? "connected" : "port");
-      routes.push(arrows[d] + (ok ? "接続" : "未接続"));
+        state = link(
+          s,
+          hover,
+          d,
+          product({
+            ...c!,
+            kind: tool,
+            input: c?.input ?? [],
+            out: c?.out ?? null,
+          }),
+        );
+      ports.push({ cell: n, ok: state === "接続" });
+      routes.push((d === dir ? "正面" : "右側") + arrows[d] + state);
     }
+  show(tool, !!reason);
   $("preview").textContent =
-    `${coord(hover)} · ${catalogue[tool][0]} ${arrows[dir]}　${reason || (c ? "ベルト置換 · " : "") + routes.join(" / ")}`;
+    `${catalogue[tool][0]} ${arrows[dir]}　${reason || `${catalogue[tool][1]} CR${c ? `（置換返金 ${c.paid}）` : ""} · ` + routes.join(" / ")}`;
 }
 function act(i: number) {
   if (!started) return;
@@ -264,46 +350,55 @@ function act(i: number) {
   }
   ui();
 }
-let drag = -1;
-for (const [i, t] of view.tiles.entries()) {
-  t.onclick = (e) => {
-    if (e.detail === 0 || tool !== "belt") act(i);
-  };
-  t.onpointerdown = (e) => {
-    if (
-      tool === "belt" &&
-      e.button === 0 &&
-      started &&
-      !placement(s, i, "belt")
-    ) {
-      act(i);
-      drag = i;
-    }
-  };
-  t.onpointerenter = () => {
-    hover = i;
-    if (drag >= 0 && tool === "belt" && !placement(s, i, "belt")) {
-      const d = [0, 1, 2, 3].find((d) => neighbor(drag, d) === i);
-      if (d !== undefined) {
-        rotate(s, drag, d);
-        dir = d;
-        act(i);
-        drag = i;
-      }
-    }
-    preview();
-  };
-  t.onfocus = () => {
+const setHover = (i: number) => {
+  if (i !== hover) {
     hover = i;
     preview();
-  };
-}
-window.addEventListener("pointerup", () => (drag = -1));
-window.addEventListener("pointercancel", () => (drag = -1));
-$("tiles").onpointerleave = () => {
-  hover = -1;
-  preview();
+  }
 };
+const cancelGesture = controls($("yard"), view, {
+  ready: () => started,
+  belt: () => tool === "belt",
+  act,
+  hover: setHover,
+  inspect: () => tool === "inspect" || tool === "remove",
+  start(i) {
+    if (s.cells[i]?.kind === "belt") return true; // Rotate the starting belt only after a valid extension.
+    const reason = placement(s, i, "belt");
+    if (reason) {
+      note(reason + " · 空地または既存ベルトからドラッグ");
+      return false;
+    }
+    act(i);
+    return true;
+  },
+  extend(from, to, d) {
+    const dest = s.cells[to];
+    if (dest) {
+      if (accepts(dest, d)) {
+        rotate(s, from, d);
+        note("既存の入口に接続しました");
+      } else note("設備に当たったため手前で敷設を終了");
+      ui();
+      return false;
+    }
+    const reason = placement(s, to, "belt");
+    if (reason) {
+      note(reason + " · 手前まで敷設");
+      return false;
+    }
+    dir = d;
+    rotate(s, from, d);
+    act(to);
+    return true;
+  },
+});
+view.tiles.forEach((t, i) => {
+  t.onfocus = () => setHover(i);
+  t.onclick = (e) => {
+    if (!e.detail) act(i);
+  };
+});
 $("pause").onclick = () => {
   paused = !paused;
   acc = 0;
@@ -423,12 +518,9 @@ async function save() {
 }
 $("save").onclick = save;
 let acc = 0,
-  last = performance.now(),
-  lastPaint = 0;
+  last = performance.now();
 function frame(now: number) {
   requestAnimationFrame(frame);
-  if (now - lastPaint < 30) return;
-  lastPaint = now;
   const dt = Math.min(200, now - last);
   last = now;
   if (started && !paused) {
@@ -438,14 +530,41 @@ function frame(now: number) {
         for (const i of observations(s)) {
           const rgb = view.capture(s, i);
           showRGB(rgb);
-          observe(s, i, probability(active!, rgb));
+          const score = probability(active!, rgb);
+          observe(s, i, score);
+          $("exposure").textContent =
+            `${coord(i)} #${s.cells[i]!.input[0].id} · 欠品スコア ${score.toFixed(2)}`;
         }
         const n = s.tech.length,
           w = s.wins;
-        advance(s);
-        if (s.tech.length !== n) note("納品目標達成！ 報酬を受領しました");
-        if (w !== s.wins) note(s.lastLot + " · 報酬を次の設備へ");
+        const receipts: Dispatch[] = [];
+        advance(s, receipts);
         acc -= 1000 / HZ;
+        for (const { dock, sku, held, cash } of receipts) {
+          records.push({
+            tick: s.tick,
+            dock,
+            part: sku === "part",
+            cash,
+            held,
+          });
+          const t = view.tiles[dock];
+          t.dataset.ship = held ? "契約 +1" : `${skuName[sku]} +${cash} CR`;
+          t.getAnimations().forEach((a) => a.cancel());
+          t.animate(
+            [{ opacity: 1 }, { opacity: 1, offset: 0.64 }, { opacity: 0 }],
+            { duration: 950, fill: "forwards" },
+          );
+        }
+        for (const unlocked of s.tech.slice(n))
+          note(
+            unlocked === "cnn.image.v1"
+              ? "部品供給達成 · 検査設備を解放！ +200 CR"
+              : unlocked === "press"
+                ? "板の供給達成 · 加工機を解放！ +120 CR"
+                : "鉱石供給達成 · +80 CR",
+          );
+        if (w !== s.wins) note(s.lastLot + " · 報酬を次の設備へ");
       }
     } catch (e) {
       paused = true;

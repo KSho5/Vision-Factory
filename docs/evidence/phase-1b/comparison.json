@@ -1,0 +1,30 @@
+{
+  "evaluation": "候補 · 独立評価 100% ｜ 未検査 9 · 期限超過 0",
+  "start": {
+    "tick": 598,
+    "cash": 873,
+    "shipped": 24,
+    "leaked": 4,
+    "rejected": 0,
+    "discard": 0,
+    "manufactured": 24
+  },
+  "bypass": {
+    "tick": 1074,
+    "cash": 1105,
+    "shipped": 53,
+    "leaked": 9,
+    "rejected": 0,
+    "discard": 0,
+    "manufactured": 54
+  },
+  "deployed": {
+    "tick": 1074,
+    "cash": 1513,
+    "shipped": 48,
+    "leaked": 4,
+    "rejected": 5,
+    "discard": 5,
+    "manufactured": 54
+  }
+}

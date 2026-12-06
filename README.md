@@ -6,7 +6,7 @@ Vision Factory は、工場建設・物流・大量生産の面白さに、実�
 
 ## 開発状況
 
-**[公開試作版を遊ぶ](https://ksho5.github.io/Vision-Factory/)**（デスクトップ Chromium / WebGL 2）。12×7の建設区画で鉱石を板・部品へ加工し、自分のラインの3D軸受を実カメラで検査して品質契約に挑戦できます。欠品・回転の固定台は別の試験室です。Three.js / TypeScript / Vite / DOM / TensorFlow.js (CPU)。画像・重みは端末外に送信しません。[Phase 1の画面・検証結果](docs/phase-1.md)。
+**[公開試作版を遊ぶ](https://ksho5.github.io/Vision-Factory/)**（デスクトップ Chromium / WebGL 2）。12×7の建設区画で鉱石を板・部品へ加工し、自分のラインの3D軸受を実カメラで検査して品質契約に挑戦できます。欠品・回転の固定台は別の試験室です。Three.js / TypeScript / Vite / DOM / TensorFlow.js (CPU)。画像・重みは端末外に送信しません。[斜め3Dの工場・増設前後の画面と検証結果](docs/phase-1b.md)。
 
 ## 起動と遊び方
 
@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-表示されたURLを開くと鉱石を出荷中です。精錬炉を選び、ベルトの途中をクリックして置き換えます。板20個の出荷で加工機、部品12個で検査設備とCNNが解放されます。設備の背面が入口、矢印が出口。Rで向きを変え、「選択」してからRで設置済み設備を回転。ベルトは隣のマスへドラッグして曲げられます。建設中は停止可。1× / 4× / 12×を切り替えられます。
+表示されたURLを開くと鉱石を出荷中です。精錬炉を選び、ベルトの途中をクリックして置き換えます。板20個の出荷で加工機、部品12個で検査設備とCNNが解放されます。Shift＋ドラッグで移動、スクロールでポインタ付近を拡縮、「視点リセット」で初期画角に戻せます。設備の背面が入口、矢印が出口。Rで向きを変え、「選択」してからRで設置済み設備を回転。ベルトは隣のマスへドラッグして曲げられます。建設中は停止可。1× / 4× / 12×を切り替えられます。
 
 部品の下流に画像ゲート、その右手に廃棄箱か出荷港を接続し、空き地に計算ノードを設置。「撮影・学習」→「配備」で工場内のゲートがモデルを共有します。「品質契約を開始」すると、新たに製造し検査を通った部品を契約優先の港へ納められます。学習を使わない低速な精密検査も選べます。30秒ごとの稼働時保存または「保存」で1枠に記録、同じブラウザで再訪して「続きから」。未配備候補・途中学習は再実行です。
 
@@ -47,6 +47,6 @@ E2Eはビルド成果物を `/Vision-Factory/` で配信し、静止画と動画
 - [開発・検証計画](docs/development.md) — 段階ごとの完了条件と検証方法
 - [AGENTS.md](AGENTS.md) — 開発エージェントの基本ルール
 
-[Issue #1](https://github.com/KSho5/Vision-Factory/issues/1) の小さな稼働工場を土台に、[Issue #2](https://github.com/KSho5/Vision-Factory/issues/2) で動画認識・計算制約・自動配信を加えました。[Issue #3](https://github.com/KSho5/Vision-Factory/issues/3) で自由建設・生産・実AI検査・契約・増設をつなぎました。実プレイで初見の分かりにくさ・立体感の不足が判明したため、次は [Issue #5](https://github.com/KSho5/Vision-Factory/issues/5) で3D工場・建設操作・初見体験を改善します。その品質受入後に [Issue #4](https://github.com/KSho5/Vision-Factory/issues/4) のAI技術ツリー（MLP/CNN、カメラ、計算設備など）を導入し、Vertical Sliceで動画検査を同じ生産工場に統合して20〜30分程度の一巡を目指します。その後、再学習、計算基盤の運用、大規模工場へと発展させます。実装タスクと現状は [Issues](https://github.com/KSho5/Vision-Factory/issues) を参照してください。
+[Issue #1](https://github.com/KSho5/Vision-Factory/issues/1) の小さな稼働工場を土台に、[Issue #2](https://github.com/KSho5/Vision-Factory/issues/2) で動画認識・計算制約・自動配信を加えました。[Issue #3](https://github.com/KSho5/Vision-Factory/issues/3) で自由建設・生産・実AI検査・契約・増設をつなぎました。実プレイで初見の分かりにくさ・立体感の不足が判明したため、[Issue #5](https://github.com/KSho5/Vision-Factory/issues/5) で3D工場・建設操作・初見誘導を改良しました（ユーザーの再試遊待ち）。その品質受入後に [Issue #4](https://github.com/KSho5/Vision-Factory/issues/4) のAI技術ツリー（MLP/CNN、カメラ、計算設備など）を導入し、Vertical Sliceで動画検査を同じ生産工場に統合して20〜30分程度の一巡を目指します。その後、再学習、計算基盤の運用、大規模工場へと発展させます。実装タスクと現状は [Issues](https://github.com/KSho5/Vision-Factory/issues) を参照してください。
 
 製品全体の不変条件と、各Issueの必須成果、調整可能な初期値・目標を区別します。開発エージェント向けの専門作業手順は [.agents/skills/](.agents/skills/) にあり、必要なときだけ参照します。

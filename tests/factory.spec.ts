@@ -9,9 +9,32 @@ async function open(p: Page) {
   await expect(p.locator("#pause")).toContainText("再開");
 }
 const tile = (p: Page, i: number) => p.locator(`[data-i="${i}"]`);
+// Anchors expose projected positions/labels for keyboard access, not HTML hit targets.
+// All construction in this regression uses the same canvas pointer path as play.
+async function point(p: Page, i: number, click = false) {
+  const field = (await p.locator("#yard").boundingBox())!;
+  let pos = async () => {
+    const b = (await tile(p, i).boundingBox())!;
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  let { x, y } = await pos();
+  if (
+    x < field.x + 12 ||
+    x > field.x + field.width - 12 ||
+    y < field.y + 56 ||
+    y > field.y + field.height - 32
+  ) {
+    await p.mouse.move(field.x + field.width / 2, field.y + field.height / 2);
+    for (let j = 0; j < 3; j++) await p.mouse.wheel(0, 240);
+    await p.waitForTimeout(160);
+    ({ x, y } = await pos());
+  }
+  await p.mouse.move(x, y);
+  if (click) await p.mouse.click(x, y);
+}
 async function put(p: Page, name: string, i: number) {
   await p.locator("#palette button").filter({ hasText: name }).click();
-  await tile(p, i).click();
+  await point(p, i, true);
   await expect(tile(p, i)).toHaveAttribute("aria-label", new RegExp(name));
 }
 async function shot(p: Page, t: TestInfo, name: string) {
@@ -24,7 +47,7 @@ async function shot(p: Page, t: TestInfo, name: string) {
 async function beforeInspection(p: Page, t: TestInfo) {
   await open(p);
   await shot(p, t, "01-start");
-  await tile(p, 38).hover();
+  await point(p, 38);
   await shot(p, t, "02-preview");
   await p.locator("#rotate").click();
   await put(p, "精錬炉", 38);
@@ -34,7 +57,7 @@ async function beforeInspection(p: Page, t: TestInfo) {
   await expect(tile(p, 37)).toHaveClass(/jam/);
   await shot(p, t, "03-blocked");
   await p.locator("#inspect").click();
-  await tile(p, 38).click();
+  await point(p, 38, true);
   for (let i = 0; i < 3; i++) await p.locator("#rotate").click();
   await expect(p.locator("#goal")).toContainText("部品を出荷", {
     timeout: 60000,
@@ -49,10 +72,10 @@ test("continuous bent belt merges a second mine and feeds a fork", async ({
   await open(p);
   await put(p, "採掘機", 13);
   await p.locator("#palette button").filter({ hasText: "ベルト" }).click();
-  await tile(p, 14).hover();
+  await point(p, 14);
   await p.mouse.down();
-  await tile(p, 15).hover();
-  await tile(p, 27).hover();
+  await point(p, 15);
+  await point(p, 27);
   await p.mouse.up();
   await expect(tile(p, 15)).toHaveText("↓");
   await expect(tile(p, 27)).toHaveText("↓");
@@ -71,6 +94,55 @@ test("continuous bent belt merges a second mine and feeds a fork", async ({
   expect(end.cells[52]!.entered).toBeGreaterThan(0);
   expect(end.cells[27]!.entered).toBeGreaterThan(0);
   await shot(p, t, "fork-and-merge");
+});
+test("fast stroke stops at an obstacle; cancel, pan, zoom and resize never buy a machine", async ({
+  page: p,
+}) => {
+  await open(p);
+  await p.setViewportSize({ width: 1280, height: 720 });
+  await put(p, "発電機", 33);
+  await p.locator("#palette button").filter({ hasText: "ベルト" }).click();
+  await point(p, 25);
+  await p.mouse.down();
+  await point(p, 34);
+  await p.mouse.up();
+  for (let i = 25; i < 33; i++)
+    await expect(tile(p, i)).toHaveAttribute("aria-label", /ベルト/);
+  await expect(tile(p, 34)).toHaveAttribute("aria-label", /空地/);
+  const before = await save(p);
+  await p.keyboard.down("Shift");
+  await point(p, 57);
+  await p.mouse.down();
+  await p.mouse.move(770, 360);
+  await p.mouse.up();
+  await p.keyboard.up("Shift");
+  await p.mouse.wheel(0, -145);
+  await p.locator("#reset").click();
+  await p.locator("#palette button").filter({ hasText: "精錬炉" }).click();
+  await point(p, 58);
+  await p.mouse.down();
+  await p.keyboard.press("Escape");
+  await p.mouse.up();
+  expect((await save(p)).cash).toBe(before.cash);
+  await put(p, "精錬炉", 58);
+  await p.locator("#remove").click();
+  await point(p, 58, true);
+  await expect(tile(p, 58)).toHaveAttribute("aria-label", /空地/);
+  expect((await save(p)).cash).toBe(before.cash);
+});
+test("an unaffordable ghost refuses the same purchase and refund restores eligibility", async ({
+  page: p,
+}) => {
+  await open(p);
+  for (const i of [49, 51, 53, 55, 57]) await put(p, "発電機", i);
+  await p.locator("#palette button").filter({ hasText: "精錬炉" }).click();
+  await point(p, 39);
+  await expect(p.locator("#preview")).toContainText("資金不足");
+  await point(p, 39, true);
+  await expect(tile(p, 39)).toHaveAttribute("aria-label", /ベルト/);
+  await p.locator("#remove").click();
+  await point(p, 57, true);
+  await put(p, "精錬炉", 39);
 });
 async function readSaved(p: Page): Promise<Factory> {
   return await p.evaluate(
@@ -109,7 +181,7 @@ test("freely built line: blockage, real CNN, quality lot, expansion and revisit"
   await put(p, "計算ノード", 66);
   await p.locator("#pause").click();
   await p.locator("#train").click();
-  await put(p, "出荷港", 14);
+  await put(p, "出荷港", 17);
   await expect(p.locator("#deploy")).toBeEnabled({ timeout: 120000 });
   await p.locator("#pause").click();
   const start = await save(p);
@@ -151,12 +223,56 @@ test("freely built line: blockage, real CNN, quality lot, expansion and revisit"
       2,
     ),
   );
+  await put(p, "発電機", 59);
+  await put(p, "計算ノード", 65);
+  await put(p, "廃棄箱", 28);
+  await put(p, "画像ゲート", 16);
+  await put(p, "加工機", 15);
+  await put(p, "精錬炉", 14);
   await put(p, "採掘機", 13);
+  await p.locator("#pause").click();
+  await expect(p.locator("#sales")).toContainText("部品出荷港 2", {
+    timeout: 20000,
+  });
+  // Observe a full second window after both ports have started, not just installed assets.
+  await expect
+    .poll(
+      async () => {
+        const v = await save(p);
+        return v.tick - won.tick;
+      },
+      { timeout: 30000, intervals: [1300] },
+    )
+    .toBeGreaterThanOrEqual(260);
+  await p.locator("#pause").click();
   const end = await save(p);
+  const rate = (a: Factory, b: Factory) =>
+    (240 * (b.delivered.part - a.delivered.part)) / (b.tick - a.tick);
+  expect(rate(won, end)).toBeGreaterThan(1.4 * rate(start, won));
+  expect(
+    Math.min(end.cells[17]!.entered, end.cells[45]!.entered),
+  ).toBeGreaterThan(end.tick - 60);
+  await writeFile(
+    t.outputPath("capacity.json"),
+    JSON.stringify(
+      {
+        onePerMinute: rate(start, won),
+        twoPerMinute: rate(won, end),
+        ports: [17, 45].map((i) => end.cells[i]!.entered),
+        endTick: end.tick,
+      },
+      null,
+      2,
+    ),
+  );
   expect(end.rejected).toBeGreaterThan(0);
   expect(end.discarded.part).toBeGreaterThan(0);
   expect(end.missed).toBe(0);
   expect(end.wins).toBe(1);
+  await p.mouse.move(665, 325);
+  await p.mouse.wheel(0, 50);
+  await p.mouse.move(20, 120);
+  await p.waitForTimeout(350);
   await shot(p, t, "05-expanded");
   await t.attach("end-state", {
     body: JSON.stringify(end),

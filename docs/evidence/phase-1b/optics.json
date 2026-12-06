@@ -1,0 +1,14 @@
+{
+  "legacy": {
+    "cash": 913,
+    "tick": 587,
+    "version": 1,
+    "cellCount": 84
+  },
+  "samples": 80,
+  "defective": 12,
+  "legacyCorrect": 80,
+  "currentCorrect": 80,
+  "legacyRGBChanged": 0,
+  "viewRGBOrScoreChanged": 0
+}

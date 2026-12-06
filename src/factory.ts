@@ -172,11 +172,12 @@ export function settle(s: Factory) {
   const l = s.lot;
   if (!l) return;
   const won = l.n === 24 && l.good >= 23;
-  s.cash += won ? 20 * l.good + (s.wins === 0 ? 160 : 0) : 8 * l.n;
+  const amount = won ? 20 * l.good + (s.wins === 0 ? 160 : 0) : 8 * l.n;
+  s.cash += amount;
   if (won) s.wins++;
   s.lastLot = won
-    ? `品質契約達成！ 良品 ${l.good}/24`
-    : `通常価格で精算 · ${l.n}個`;
+    ? `品質契約達成！ 良品 ${l.good}/24 · +${amount} CR`
+    : `${l.n === 24 ? "品質不足" : s.tick - l.start > 180 * HZ ? "時間切れ" : "契約中止"}：通常価格で精算 · ${l.n}個 +${amount} CR`;
   s.lot = null;
 }
 function ship(s: Factory, c: Cell, p: Cargo) {
@@ -186,6 +187,7 @@ function ship(s: Factory, c: Cell, p: Cargo) {
     if (bad) s.leaked++;
     else s.good++;
   }
+  let market = 0;
   if (
     s.lot &&
     c.contract &&
@@ -196,7 +198,10 @@ function ship(s: Factory, c: Cell, p: Cargo) {
     s.lot.n++;
     if (!bad) s.lot.good++;
     if (s.lot.n === 24) settle(s);
-  } else s.cash += { ore: 1, plate: 3, part: 8 }[p.sku];
+  } else {
+    market = { ore: 1, plate: 3, part: 8 }[p.sku];
+    s.cash += market;
+  }
   for (const [key, sku, n, bonus] of [
     ["ore.20", "ore", 20, 80],
     ["press", "plate", 20, 120],
@@ -206,6 +211,7 @@ function ship(s: Factory, c: Cell, p: Cargo) {
       s.tech.push(key);
       s.cash += bonus;
     }
+  return market;
 }
 export function accepts(c: Cell, inDir: number, sku?: SKU) {
   if (c.kind === "dock" || c.kind === "bin") return true;
@@ -254,7 +260,8 @@ export function observe(s: Factory, i: number, score: number) {
     throw Error("撮影対象が無効");
   c.job = { remaining: cost.image, score, version: s.version, at: s.tick };
 }
-export function advance(s: Factory) {
+export type Dispatch = { dock: number; sku: SKU; cash: number; held: boolean };
+export function advance(s: Factory, receipts?: Dispatch[]) {
   if (observations(s).length) throw Error("ゲートの実入力待ち");
   s.tick++;
   if (s.lot && s.tick - s.lot.start > 180 * HZ) settle(s);
@@ -302,7 +309,13 @@ export function advance(s: Factory) {
         break;
       case "dock":
         if (p) {
-          ship(s, c, p);
+          const market = ship(s, c, p);
+          receipts?.push({
+            dock: s.cells.indexOf(c),
+            sku: p.sku,
+            held: market === 0,
+            cash: market,
+          });
           c.input.shift();
         }
         break;
