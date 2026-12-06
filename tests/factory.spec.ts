@@ -109,6 +109,27 @@ test("guide is optional: panels isolate input and the unlocked catalogue remains
   await expect(p.locator("#goal")).toContainText("板を出荷", {
     timeout: 20000,
   });
+  // Build a side bay without the goal card: drag its return into a live belt,
+  // then turn the feed only after the new outlet is ready.
+  await p.locator("#guide").click();
+  await p.locator("#speed").click();
+  await expect(p.locator("#goal")).toContainText("部品を出荷", {
+    timeout: 30000,
+  });
+  await put(p, "加工機", 52);
+  await put(p, "ベルト", 51);
+  await point(p, 53);
+  await p.mouse.down();
+  await point(p, 54);
+  await point(p, 42);
+  await p.mouse.up();
+  await expect(tile(p, 54)).toHaveText("↑");
+  await p.locator("#inspect").click();
+  await point(p, 39, true);
+  await p.locator("#rotate").click();
+  await expect(p.locator("#inspectionButton")).toBeVisible({ timeout: 30000 });
+  await p.locator("#guide").click();
+  await expect(p.locator("#next")).toHaveText("試験品を比べる");
 });
 test("continuous bent belt merges a second mine and feeds a fork", async ({
   page: p,

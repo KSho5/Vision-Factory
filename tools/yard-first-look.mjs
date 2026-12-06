@@ -35,25 +35,34 @@ try {
         requestAnimationFrame(frame);
       }),
   );
-  await p
-    .getByRole("button", { name: /^精錬炉/ })
-    .last()
-    .click();
-  await p.mouse.move(405, 255);
+  // Preserve the 1B recording; in 1C use its primary action and the new field bounds.
+  const current = await p.locator("#next").isVisible();
+  const [x, y] = current ? [333, 288] : [405, 255];
+  if (current) await p.locator("#next").click();
+  else
+    await p
+      .getByRole("button", { name: /^精錬炉/ })
+      .last()
+      .click();
+  await p.mouse.move(x, y);
   await expect(p.locator("#preview")).toContainText("入口○");
   await shot("ghost");
   await p.keyboard.press("r");
   await expect(p.locator("#preview")).toContainText("入口未接続");
-  await p.mouse.click(405, 255);
-  await expect(p.locator("#tip")).toContainText("停止", { timeout: 9000 });
+  await p.mouse.click(x, y);
+  await expect(p.locator("#tip")).toContainText(
+    current ? "進めません" : "停止",
+    { timeout: 9000 },
+  );
   await shot("jam");
   await p.locator("#inspect").click();
-  await p.mouse.click(405, 226);
+  await p.mouse.click(x, y - 29);
   await expect(p.locator("#detail")).toContainText("精錬炉");
   for (let j = 0; j < 3; j++) await p.keyboard.press("r");
   await expect(p.locator("#stats")).toContainText(/板 [1-9]/, {
     timeout: 12000,
   });
+  if (current) await p.locator("#closePanel").click();
   await p.mouse.move(680, 299);
   await p.mouse.wheel(0, -160);
   await p.keyboard.down("Shift");
